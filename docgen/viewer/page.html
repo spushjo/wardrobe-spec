@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<!-- three.js: MIT, © three.js authors. Golos Text, Sofia Sans Condensed: SIL Open Font License 1.1. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#dbe0df">
+<title>{{TITLE}}</title>
+<link rel="icon" href="data:,">
+<style>
+/*{{FONTS}}*/
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Модель шкафа. Один палец — повернуть, два — приблизить и сдвинуть"></canvas>
+<canvas id="ink" aria-hidden="true"></canvas>
+<p id="fail" hidden>3D на этом устройстве не запустилось. Текст шагов ниже работает, рисунки смотрите в «Инструкции по сборке».</p>
+<div id="pills"></div>
+<header id="top">
+  <div class="seg" role="group" aria-label="Режим">
+    <button data-mode="view">Обзор</button><button data-mode="step">Сборка</button>
+  </div>
+  <button id="draft" hidden>Черновые размеры</button>
+  <button id="find" class="icon" aria-label="Найти деталь по номеру"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg></button>
+</header>
+<nav id="views" aria-label="Вид"></nav>
+<div id="cap" hidden></div>
+<div id="note" role="status" aria-live="polite"></div>
+<div id="tape" role="slider" tabindex="0" aria-label="Шаг сборки" aria-valuemin="1"><div id="run"></div><i id="hook"></i></div>
+<main id="sheet">
+  <button id="grip" aria-label="Свернуть текст"><i></i></button>
+  <div id="panel"></div>
+  <div id="bar"></div>
+</main>
+<noscript><div class="noscript">
+  <h1>Модель не открылась</h1>
+  <p>Это быстрый просмотр файла, в нём 3D не работает. Откройте «Модель шкафа.html» в браузере: Chrome, Яндекс Браузер или Safari. Интернет не нужен.</p>
+  <p>Если браузера под рукой нет, работайте по «Инструкции по сборке»: шаги там те же.</p>
+</div></noscript>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>/*{{THREE}}*/</script>
+<script>(() => {
+/*{{APP}}*/
+})();</script>
+</body>
+</html>
