@@ -257,7 +257,9 @@ def layouts(R, m, d):
                 continue
             copies = 1 if not m1[2] else len(re.findall(r"\d+", m1[3])) if "–" not in m1[3] else 1 + int(m1[3].split("–")[1]) - int(m1[3].split("–")[0])
             k = int(re.search(r"1:(\d+)", d.blocks[i + 1][1])[1])
-            f = d.figs[int(d.blocks[i + 2][1].strip("\x01"))]
+            here_ = list(d.blocks[i + 1:i + 6])
+            at = next(j for j, x in enumerate(here_) if x[0] == "p" and "\x01" in x[1])
+            f = d.figs[int(here_[at][1].strip("\x01"))]
             sheets[m1[1]] += copies
             (x0, y0, x1, y1), = f.rects(0.5)
             c.ok(abs((x1 - x0) * k - size[m1[1]][0]) < 0.1 and abs((y1 - y0) * k - size[m1[1]][1]) < 0.1, f"{b[1]}: sheet drawn {(x1 - x0) * k:.1f} × {(y1 - y0) * k:.1f}")
@@ -275,6 +277,10 @@ def layouts(R, m, d):
                 c.ok(straight or turned, f"{b[1]}: {no} drawn {a:.1f} × {h:.1f}")
                 c.ok(min(r[0] - x0, r[1] - y0, x1 - r[2], y1 - r[3]) * k >= P["trim"] - 0.1, f"{b[1]}: {no} is inside the trimmed edge")
                 here[no] += 1
+            meet = lambda a, e: min(a[3], e[3]) - max(a[1], e[1]) > 0.01
+            over = [a for a in cells if any(meet(a, p) and meet(a, q) and not meet(p, q) for p in cells for q in cells if p is not a and q is not a)]
+            text = " ".join(str(x[1]) for x in here_[:at])
+            c.ok(bool(over) == ("Порядок резов" in text), f"{b[1]}: {len(over)} parts stand across the strips, cutting order {'is' if 'Порядок резов' in text else 'is not'} given")
             for a in range(len(cells)):
                 for e in cells[a + 1:]:
                     g = max(e[0] - cells[a][2], cells[a][0] - e[2], e[1] - cells[a][3], cells[a][1] - e[3]) * k
@@ -288,6 +294,17 @@ def layouts(R, m, d):
         for r, name in zip(t[1:], size):
             c.eq(f"{name}: sheets", int(r[2]), sheets[name])
             c.eq(f"{name}: sheet size", nums(r[1]), [float(v) for v in size[name]])
+
+
+def seen_right(m, no, face, top):
+    """Can a person see this part the way it is drawn: bottom or left end on the left, datum edge on top or below?
+    Worked out from how the part stands in the room. The model's axes are left-handed (Y comes towards the viewer), so Y is turned round first."""
+    it = next(i for i in m.M["inst"] if i["no"] == no)
+    v = lambda e, s=1: (s * e[0], -s * e[1], s * e[2])
+    right, up = v(it["eL"]), v(it["eW"], -1 if top else 1)
+    eye = v(it["eT"], 1 if face == "-T" else -1)      # drilled along -T: the face at the far end of T looks at the driller; ribs are drawn from their front face, T = 0
+    cross = tuple(right[(i + 1) % 3] * up[(i + 2) % 3] - right[(i + 2) % 3] * up[(i + 1) % 3] for i in range(3))
+    return cross == eye
 
 
 def drilling(R, m, d):
@@ -335,6 +352,7 @@ def drilling(R, m, d):
                 c.ok(abs((r[2] - r[0]) * k - q["L"]) < 0.1 and abs((r[3] - r[1]) * k - q["W"]) < 0.1, f"{n}: drawn {(r[2] - r[0]) * k:.1f} × {(r[3] - r[1]) * k:.1f}")
                 c.ok(abs(o["x"] - r[0]) < 0.01 and min(abs(o["y"] - r[1]), abs(o["y"] - r[3])) < 0.01, f"{n}: the datum is not on a corner")
                 top = abs(o["y"] - r[1]) < 0.01      # the datum edge is above
+                c.ok(seen_right(m, n, "+T" if n[0] == "Ц" or (i == 1 and len(nos) == 1) else "-T", top), f"{n}: the drawing is a mirror image of the face it names")
                 inside = lambda x, y: r[0] - 0.01 <= x <= r[2] + 0.01 and r[1] - 0.01 <= y <= r[3] + 0.01
                 across = lambda y: (y - o["y"]) * k if top else (o["y"] - y) * k
                 for h in f.circles:
@@ -495,10 +513,24 @@ def assembly(R, m, d):
         c.eq("opening", g("Открывание"), sec)
         c.eq("door force", g("Усилие")[0], m.D["door_force"])
         t = d.tables("№", "Что проверить", "Как измерить")[0]
-        want_n = {1: [P["H"] - m.D["room_h_low"], P["H"] + m.D["room_h_high"]], 2: [m.D["level_dev"]], 3: [m.D["width_need"]], 4: [P["packer_max"]], 5: [m.D["rear_dev"]], 6: [m.D["corner_dev"]], 7: [P["an_wall_min"]], 12: [P["H_vert"]]}
+        want_n = {1: [P["H"] - m.D["room_h_low"]], 2: [P["H"] + m.D["room_h_max"], 5, P["H"] + m.D["room_h_high"]], 3: [m.D["level_dev"]], 4: [m.D["tol_track"]], 5: [m.D["width_need"]], 6: [P["packer_max"]], 7: [m.D["rear_dev"]], 8: [m.D["corner_dev"]], 9: [P["an_wall_min"]], 14: [P["H_vert"]]}
         for r in t[1:]:
             if int(r[0]) in want_n:
                 c.eq(f"site check {r[0]}", nums(r[3]), want_n[int(r[0])])
+        shown = 0
+        for x in d.figs:                             # right face of a panel: whoever looks at it from the entrance has the front edge on the left
+            t = {re.sub(r"\s", " ", y["s"]): y["x"] for y in x.texts}
+            if x.title.startswith("Установка ") and "перёд" in t and "зад" in t:
+                shown += 1
+                c.ok(t["перёд"] < t["зад"], f"{x.title}: the panel is drawn as a mirror image")
+        c.eq("panels shown from the right", shown, 4)
+        t = d.tables("Где", "От левой стены")[0]     # places to scan for wires, against the brackets and dowels of the model
+        fix = [b for b in M["brackets"] if b["kind"] in ("floor", "ceiling", "rear")]
+        at = lambda b: b["c"][0] + b["d2"][0] * P["br_hole"]
+        rear = {(round(at(b)), b["c"][2]) for b in fix if b["kind"] == "rear"}
+        c.eq("dowels of Б-01", {(y, z) for y in nums(t[1][2]) for z in nums(t[1][3])}, {(float(y), float(z + P["pad"])) for y in P["an_y"] for z in P["an_h"]})
+        c.eq("dowels in the rear wall", {(x, z) for r in t[2:4] for x in nums(r[1]) for z in nums(r[3])}, rear)
+        c.eq("dowels in floor and ceiling", {(x, y) for x in nums(t[4][1]) for y in nums(t[4][2])}, {(round(at(b)), b["c"][1]) for b in fix if b["kind"] == "floor"})
         f = next(x for x in d.figs if x.title.startswith("Вид спереди без дверей"))
         gaps = lambda sh: [b - a for a, b in zip([0] + [z + M["tk"][n] for n, z in sh], [z for _, z in sh] + [P["H"]])]
         want_d = Counter(show(v) for v in gaps(M["shelves"][1]) + gaps(M["shelves"][4]) + sec + [P["H"], P["W"], P["z_mezz"]] + [(sec[0] - P["t_w"]) / 2] * 2)
@@ -602,15 +634,19 @@ def trace(R, m, name, d):
     n = math.ceil((P["L_open"] - 2 * D["track_end"]) / D["track_step"]) + 1
     base = P["an_h"][1] + pad
     low, strips = M["shelves"][3], [x for v in M["strips"].values() for x in v]
-    for w, why in [(base, "base line: middle dowel of Б-01 + pads"), (H - D["room_h_low"], "lowest ceiling"), (H - D["room_h_low"] - base, "the same from the base line"),
+    for w, why in ([(base, "base line: middle dowel of Б-01 + pads"), (H - D["room_h_low"], "lowest ceiling"), (H - D["room_h_low"] - base, "the same from the base line"),
                    (round(math.hypot(hv + 2 * P["e_thin"], P["t_w"])), "panel on edge"), (round(math.hypot(hv + 2 * P["e_thin"], P["D"])), "panel tilted flat"), (hv + 2 * P["trim"], "shortest sheet"),
                    (round((P["L_open"] - 2 * D["track_end"]) / (n - 1)), "pitch of the track fixings"), (low[0][1] + P["t_w"], "top of the lowest shelf"), (P["B_shelf"] - P["t_w"], "depth before the rear rib"),
                    (P["D"] - 1 - P["track_top_d"] - P["B_shelf"] - P["t_hdf"], "shelf to track"), (round(m.parts["Д-02"]["qty"] * m.parts["Д-02"]["L"] / 1000, 1), "brush seal, m"), (P["door_h"] - 57 - 18, "door filling height"),
-                   (sum(len(q["holes"]) * q["qty"] for q in m.parts.values()), "all holes"), (P["L_right"] / 2, "middle of a right section"),
-                   (int(re.search(r"×2 prying = (\d+) N", "\n".join(m.R.rows))[1]), "check.py: pull on a rear dowel")] + [(x["y0"], "rib position") for x in strips] + [(math.ceil(v * (1 + D["reserve"] / 100) - 1e-9), "order with reserve") for v in m.hw.values()]:
+                   (sum(len(q["holes"]) * q["qty"] for q in m.parts.values()), "all holes"), (P["L_right"] / 2, "middle of a right section"), (H + D["room_h_max"], "largest smallest a + largest b"), (P["B_shelf"] + D["back_free"], "front line of the стойки from the ХДФ"),
+                   (P["door_zone"] - D["zone_dev"], "door zone, least"), (P["door_zone"] + D["zone_dev"], "door zone, most")] + [(v + D["tol_gap"], "просвет, most") for v in M["sec_L"].values()] + [(z + P["pad"], "dowel above the floor") for z in P["an_h"]]
+                   + [(round(b["c"][0] + b["d2"][0] * P["br_hole"]), "bracket dowel from the left wall") for b in M["brackets"]] + [(b["c"][1], "bracket from the rear wall") for b in M["brackets"]] + [(b["c"][2], "bracket above the floor") for b in M["brackets"] if b["kind"] == "rear"]
+                   + [(round(P["t_w"] + D["track_end"] + i * (P["L_open"] - 2 * D["track_end"]) / (n - 1)), "track fixing from the left wall") for i in range(n)] + [(round(M["tracks"]["top"][1][0] + P["track_top_d"] * q), "track fixing from the rear wall") for q in (0.25, 0.75)]
+                   + [(abs(low[0][1] + P["t_p05"] - base), "brackets set one board too high")] + [(abs(v - P["an_h"][1]), "dowel or bracket row from the base line") for v in list(P["an_h"]) + list(P["fix_rear_h_b02"])] + [(D["ref_line"] + D["square_a"], "reach of the right-angle check from the rear wall"), (math.hypot(*D["square_small"]), "small triangle, third side")] + [(f(sum(m.parts[q]["cut_W"] for q in ("Б-01", "С-01", "С-02", "С-03")) + 3 * P["kerf"]), "block of the uprights on the sheet, saw cuts included") for f in (float, math.floor)] + [
+                   (int(re.search(r"×2 prying = (\d+) N", "\n".join(m.R.rows))[1]), "check.py: pull on a rear dowel")] + [(x["y0"], "rib position") for x in strips] + [(math.ceil(v * (1 + D["reserve"] / 100) - 1e-9), "order with reserve") for v in m.hw.values()]):
         K.setdefault(round(float(w), 3), why)
     # quoted from SPEC.md or belonging to the paper, not to the wardrobe
-    given = {0.6: "tool: level 0.6 m", 2440: "SPEC 4: common sheet that is too short", 1200: "SPEC 9.2", 2400: "SPEC 9.2", 100: "SPEC 9.2", 15.7: "SPEC 9.4", 16.3: "SPEC 9.4", 63.5: "label sheet", 38.1: "label sheet",
+    given = {0.6: "tool: level 0.6 m", 420: "SPEC 9.3: second depth on the left wall", 2440: "SPEC 4: common sheet that is too short", 1200: "SPEC 9.2", 2400: "SPEC 9.2", 100: "SPEC 9.2", 15.7: "SPEC 9.4", 16.3: "SPEC 9.4", 63.5: "label sheet", 38.1: "label sheet",
              410: "SPEC 10: measuring line at the doors, from the rear wall", 1500: "height of the plan section", 150: "SPEC 6", 200: "SPEC 6", 350: "SPEC 6"}
     K.update({float(k): v for k, v in given.items() if float(k) not in K})
     lay = {}
@@ -715,6 +751,7 @@ def selftest(m, fa, fb):
     cx = lambda q, d=0: f'<circle cx="{q["x"] * 10 + d:g}" cy="{q["y"] * 10:g}" r="10.5"'
     r = min(sheet.rects(0.4))
     load = next(f for f in docs[A].figs if "груз" in f.title.lower() or "нагруз" in f.title.lower())
+    mirr = fig(A, "Установка С-02")
     step = fig(A, "Крепление Б-02 к полу, потолку и задней стене")
     label = next(f for f in docs[B].figs if f.title == "Бирки деталей")
     N = "\u00a0"
@@ -734,6 +771,8 @@ def selftest(m, fa, fb):
         ("shelf height 1301 -> 1310", A, text, after("Высота низа полок", ">1301<", ">1310<")),
         ("dimension 2200 in a step drawing -> 2250", A, step.file, lambda s: s.replace(" 2200-->", " 2250-->").replace(">2200</text>", ">2250</text>")),
         ("load on the client's page 30 kg -> 35 kg", A, load.file, lambda s: s.replace(">30 кг<", ">35 кг<", 1).replace(f">30{N}кг<", f">35{N}кг<", 1)),
+        ("front and rear edge swapped on a panel", A, mirr.file, lambda s: s.replace(">перёд<", ">@<").replace(">зад<", ">перёд<").replace(">@<", ">зад<")),
+        ("cutting order removed from the sheet that needs it", B, text, lambda s: s.replace("Порядок резов", "Раскладка", 1).replace("Порядок"+N+"резов", "Раскладка", 1)),
         ("number in running text 1968 -> 1986", B, text, after("Обрезка листа", "1968", "1986")),
     ]
     missed = 0

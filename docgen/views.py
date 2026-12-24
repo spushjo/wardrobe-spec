@@ -2,7 +2,7 @@
 import math
 
 from canvas import BLACK, GREY, LIGHT, WHITE, Canvas, num, text_w
-from scene import Axo, Flat, bracket_solids, check, walls
+from scene import Axo, Flat, bracket_solids, build, check, walls
 
 W0 = 176
 
@@ -117,12 +117,12 @@ class Views:
         o.dim((xs, 75), (b[0], 75), 1e-9, pt=8, ext=False)
         o.dim((b[1], 75), (xs + P["L_left"], 75), 1e-9, pt=8, ext=False)
         self.numbers(c, o)
-        for x, a in ((self.cut_x(1), "А"), (self.cut_x(3), "Б")):      # section planes, seen from the right
+        for x, a in ((self.cut_x(1), "А"), (self.cut_x(3), "Б")):      # section planes, seen from the left
             for y, up in ((o.p(0, P["H"] + 60)[1] - 0.8, -1), (o.p(0, -60)[1] + 0.8, 1)):
                 u = o.p(x, 0)[0]
                 c.line(u, y, u, y + up * 4.2, 0.6)
-                c.arrow(u, y + up * 3.2, u - 4.6, y + up * 3.2, 0.25, 2)
-                c.text(u - 5.4, y + up * 3.2, a, 10, True, "r", "mid")
+                c.arrow(u, y + up * 3.2, u + 4.6, y + up * 3.2, 0.25, 2)
+                c.text(u + 5.4, y + up * 3.2, a, 10, True, "l", "mid")
         return c
 
     def numbers(self, c, o, small=False):
@@ -154,18 +154,18 @@ class Views:
         return c
 
     def cut_x(self, s):
-        """Section planes: А–А right of the centre supports, Б–Б through the rod."""
-        return self.M["sec_x"][1] + self.M["sec_L"][1] - 120 if s == 1 else self.M["rods"][0]["x"]
+        """Section planes: А–А left of the centre supports, Б–Б through the rod."""
+        return self.M["sec_x"][1] + 120 if s == 1 else self.M["rods"][0]["x"]
 
     def sections(self):
         P, M = self.P, self.M
-        c = Canvas(W0, 156, "Разрезы А–А и Б–Б, вид справа")
+        c = Canvas(W0, 156, "Разрезы А–А и Б–Б, вид слева")
         for n, (s, title, ox) in enumerate(((1, "А–А, секция 1 (2 — так же)", 14), (3, "Б–Б, секция 3 (4 — так же)", 101))):
             x = self.cut_x(s)
             win = (ox - 5, 14, ox + 27.5, 146)
-            o = Flat(c, self.S, "right", 20, ox, 142, 0, 0, win)
-            items = self.body(("shelf", "back", "strip", "support")) + [(self.by["Б-01" if s == 1 else "С-02"]["box"], "old")]
-            o.boxes(items + walls(P, 70), x, 0, far=M["sec_x"][s] - 8 if s == 3 else None)
+            o = Flat(c, self.S, "left", 20, ox, 142, 0, 0, win)
+            items = self.body(("shelf", "back", "strip", "support")) + [(self.by["С-01" if s == 1 else "С-03"]["box"], "old")]
+            o.boxes(items + walls(P, 70), x, 0, far=M["sec_x"][s] + M["sec_L"][s] + 8)
             c.win = win
             for d in (0, 1):
                 dd = next(q for q in self.S["doors"] if q["lane"] == d)["box"]
@@ -319,11 +319,11 @@ class Views:
         o.dim((b[0][1], P["H"] - 26), (b[0][1] + P["br_hole"], P["H"] - 26), 8, pt=9, side=1)
         c.lines(x + 3, y + 100, [f"Зазор {num(P['gap_top'])} мм нужен, чтобы панель встала под потолок.", f"Уголки — в {num(P['fix_floor_y'][0])} и {num(P['fix_floor_y'][1])} мм от переднего края стойки.", "У пола узел такой же, под панелью подкладка."], 8)
         # 3 tracks
-        x, y, win = frame(2, "Узел 3. Направляющие, вид справа", "1:2")
+        x, y, win = frame(2, "Узел 3. Направляющие, вид слева", "1:2")
         t = M["tracks"]
         ym = (t["top"][1][0] + t["top"][1][1]) / 2
         wt = (x, y + 6.3, x + 86, y + 53)
-        o = Flat(c, self.S, "right", 2, x + 36, y + 17, ym, P["H"], wt)
+        o = Flat(c, self.S, "left", 2, x + 36, y + 17, ym, P["H"], wt)
         o.boxes(walls(P), 1000, 1.6)
         F.track_top(o)
         F.door_side(o, 0)
@@ -338,7 +338,7 @@ class Views:
         c.text(x + 62, y + 47, "кромка Б-02", 8)
         c.leader(*o.p(t["top"][1][1] - 0.7, P["H"] - 20), x + 64, y + 24, "Н-01", 9, True)
         wb = (x, y + 55, x + 86, y + 110.3)
-        o = Flat(c, self.S, "right", 2, x + 36, y + 92, ym, 0, wb)
+        o = Flat(c, self.S, "left", 2, x + 36, y + 92, ym, 0, wb)
         o.boxes(walls(P), 1000, 1.6)
         F.track_bottom(o)
         F.door_side(o, 0)
@@ -354,11 +354,11 @@ class Views:
         c.text(x + 3, y + 107.5, f"Н-02 ставят по отвесу двери, см. шаг {self.track_step}", 8)
         c.line(x, y + 54, x + 86, y + 54, 0.18)
         # 4 rod
-        x, y, win = frame(3, "Узел 4. Выдвижная штанга, вид справа", "1:5", note=18.5)
+        x, y, win = frame(3, "Узел 4. Выдвижная штанга, вид слева", "1:5", note=18.5)
         r = M["rods"][0]
         uid = r["shelf"]
         b = self.by[uid]["box"]
-        o = Flat(c, self.S, "right", 5, x + 8, y + 40, 0, b[2][0], win)
+        o = Flat(c, self.S, "left", 5, x + 8, y + 40, 0, b[2][0], win)
         ids = F.group(uid)
         o.boxes([(self.by[i]["box"], "old", -45) for i in ids] + [(self.by["З-03"]["box"], "old")] + walls(P), r["x"], 1.4)
         F.rod_side(o, r)
@@ -400,7 +400,7 @@ class Views:
         c.text(bx + 6, 41.5, "а — вниз до пола", 8.5)
         c.text(bx + 30, 30.8, "луч лазера", 7.5, anchor="r")
         # width
-        c.text(0.5, 58, "Ширина: от левой стены до первого препятствия справа, на трёх высотах и двух глубинах", 9, True)
+        c.text(0.5, 58, "Ширина: от отвеса у левой стены до первого препятствия справа, на трёх высотах и двух глубинах", 9, True)
         y0 = 66
         c.hatch([(ox - 5, y0 - 3), (ox, y0 - 3), (ox, y0 + 14), (ox - 5, y0 + 14)], 1.7, stroke=GREY, w=0.1)
         xr = ox + P["width_need"] / k + 1.5
@@ -516,14 +516,17 @@ class Views:
         x, y = (w - a) / 2, (h - b) / 2
         dec = "ЛДСП декор" in q["material"]
         c.rect(x, y, a, b, LIGHT if dec else WHITE, BLACK, 0.35)
+        up = build.kind_of(no) == "up"               # right face up, bottom end on the left: the front edge is on top
+        Y = (lambda w_: y + w_ / k) if up else (lambda w_: y + b - w_ / k)
         if q["edges"].get("перед"):
-            c.line(x, y + b - 0.35, x + a, y + b - 0.35, 0.6)
+            ye = y + 0.35 if up else y + b - 0.35
+            c.line(x, ye, x + a, ye, 0.6)
         for hh in q["holes"]:
             if hh["dir"][1] == "T":
-                c.circle(x + hh["p"][0] / k, y + b - hh["p"][1] / k, 0.42 if hh["dia"] > 5 else 0.3, BLACK, None, 0)
+                c.circle(x + hh["p"][0] / k, Y(hh["p"][1]), 0.42 if hh["dia"] > 5 else 0.3, BLACK, None, 0)
             elif hh["dir"][1] == "L":
-                X, Y = x + hh["p"][0] / k, y + b - hh["p"][1] / k
-                c.line(X, Y, X - 2.4, Y, 0.3, BLACK, (0.7, 0.4))
+                X, yh = x + hh["p"][0] / k, Y(hh["p"][1])
+                c.line(X, yh, X - 2.4, yh, 0.3, BLACK, (0.7, 0.4))
             else:
                 X = x + hh["p"][0] / k
                 c.line(X, y, X, y + 1.6, 0.3)

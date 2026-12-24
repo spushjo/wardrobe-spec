@@ -51,8 +51,8 @@ class Figs:
     # ------------------------------------------------ 1. marking
     def marking(self):
         P, M = self.P, self.M
-        c = Canvas(FW, 118, "Разметка на стене: вертикали стоек, нуль и базовая горизонталь")
-        o = Flat(c, self.S, "front", 25, 34, 111, 0, 0)
+        c = Canvas(FW, 90, "Разметка на стене: вертикали стоек, нуль и базовая горизонталь")
+        o = Flat(c, self.S, "front", 32, 8, 84, 0, 0)
         L, R = o.p(0, 0), o.p(P["W"], P["H"])
         c.rect(L[0], R[1], R[0] - L[0], L[1] - R[1], None, GREY, 0.18)
         c.hatch([(L[0] - 6, R[1] - 2.5), (L[0], R[1] - 2.5), (L[0], L[1] + 2.5), (L[0] - 6, L[1] + 2.5)], 1.8, stroke=GREY, w=0.1, outline=0.18)
@@ -63,7 +63,7 @@ class Figs:
         c.line(*a, *b, 0.5, BLACK, (6, 1.2, 1, 1.2))
         c.text(o.p(1700, 0)[0], b[1] - 1.4, "базовая горизонталь (лазер)", 8.5, True, "m")
         o.dim((P["W"] + 60, 0), (P["W"] + 60, zb), 6.5, pt=9, bold=True)
-        c.leader(*o.p(2150, 0), 149, 104, ["все высоты —", "от самой высокой", "точки пола"], 8)
+        c.lines(112, 77, ["1144 и все другие высоты —".replace("1144", num(zb)), "от самой высокой точки пола"], 8)
         for uid in ("С-01", "С-02", "С-03", "Б-02"):
             x = self.pos[uid][0]
             u = o.p(x, 0)[0]
@@ -79,6 +79,22 @@ class Figs:
         # running coordinates from zero, each on its own line above the floor
         for i, uid in enumerate(("С-01", "С-02", "С-03", "Б-02")):
             o.dim((0, 560 - i * 130), (self.pos[uid][0], 560 - i * 130), 1e-9, pt=9, bold=True, ext=False)
+        # plan of the floor: everything is square to one line, not to the walls
+        k, px, py = 50, 115, 12
+        Xp, Yp = lambda x: px + x / k, lambda y: py + y / k
+        c.hatch([(px - 3, py - 2.5), (Xp(P["W"]) + 5, py - 2.5), (Xp(P["W"]) + 5, py), (px, py), (px, Yp(700)), (px - 3, Yp(700))], 1.8, stroke=GREY, w=0.1, outline=0.18)
+        r, a, b = P["ref_line"], P["square_a"], P["square_b"]
+        x1 = self.pos["С-01"][0]
+        for uid in ("С-01", "С-02", "С-03", "Б-02"):
+            c.line(Xp(self.pos[uid][0]), py, Xp(self.pos[uid][0]), Yp(P["D"]), 0.4)
+        c.line(px, Yp(r), Xp(P["W"]) + 5, Yp(r), 0.45, BLACK, (5, 1, 0.8, 1))
+        c.line(Xp(x1), Yp(P["D"]), Xp(x1), Yp(r + a), 0.25)
+        c.line(Xp(x1), Yp(r + a), Xp(x1 + b), Yp(r), 0.25, BLACK, (2, 1))
+        c.text(Xp(x1) - 1, Yp(r + a / 2) + 1, num(a), 8, anchor="r")
+        c.text(Xp(x1 + b / 2) + 2, Yp(r + a / 2) + 3, num((a * a + b * b) ** 0.5), 8)
+        c.text(Xp(x1 + b / 2), Yp(r) + 3.6, num(b), 8, anchor="m")
+        c.text(px - 3, py - 4.5, "Пол, вид сверху, 1:50", 8.5, True)
+        c.lines(112, Yp(r + a) + 6, [f"штрихпунктир — опорная линия,", f"{num(r)} от задней стены", "", "нуль и линии панелей —", "под прямым углом к ней", "", f"угол проверяют: {num(a)}, {num(b)}, {num((a * a + b * b) ** 0.5)}"], 8)
         return c
 
     # ------------------------------------------------ 2. back sheets
@@ -101,6 +117,9 @@ class Figs:
         c.text(DX + 3, o.p(0, -13.5)[1], "З-01", 8.5, True, v="mid")
         c.text(DX + DW - 3, o.p(0, -13.5)[1], "З-02", 8.5, True, "r", "mid")
         c.leader(ax, o.p(0, 7)[1], DX + 5, o.p(0, 27)[1], [f"ось стойки С-01: {num(self.pos['С-01'][0] + P['t_w'] / 2)} от нуля"], 7.5)
+        (u0, w0), (u1, _) = f.a.pt(0, self.yf, 0), f.a.pt(P["W"], self.yf, 0)
+        c.line(u0, w0, u1, w0, 0.45, BLACK, (5, 1, 0.8, 1))
+        c.leader((u0 + u1) / 2, w0, 38, FH - 1.5, "линия передних краёв стоек", 8)
         # glue beads on one sheet
         y = 1 + (FH - 2) / 2 + 1.5
         h = (FH - 2) / 2 - 1.5
@@ -207,9 +226,10 @@ class Figs:
         k = 75
         sx, sy = DX + 8, y + h - 3
         c.rect(sx, sy - P["H_vert"] / k, P["D"] / k, P["H_vert"] / k, WHITE, BLACK, 0.3)
+        c.text(sx - 1.2, sy - P["H_vert"] / k * 0.75, "перёд", 7.5, anchor="m", rot=-90)
         for n, hh in ((1, P["an_h"][1]), (2, P["an_h"][0]), (3, P["an_h"][2])):
             for yy in P["an_y"]:
-                c.circle(sx + yy / k, sy - hh / k, 0.55, BLACK, None, 0)
+                c.circle(sx + (P["D"] - yy) / k, sy - hh / k, 0.55, BLACK, None, 0)
             c.flag(sx + P["D"] / k + 5, sy - hh / k, n, 2.2, 8)
         c.lines(sx + P["D"] / k + 10.5, sy - P["an_h"][1] / k + 1, ["средний ряд,", "отвес, нижний,", "верхний ряд"], 8)
         return c
@@ -240,12 +260,12 @@ class Figs:
         k = 50
         c.text(DX + DW - 1.5, y + 3.6, f"1:{k}", 7.5, anchor="r")
         q = self.M["parts"][uid]
-        sx, sy = DX + 13, y + h - 6.5
+        sx, sy = DX + 13, y + h - 4.8
         c.rect(sx, sy - q["L"] / k, q["W"] / k, q["L"] / k, WHITE, BLACK, 0.4)
-        c.line(sx + q["W"] / k - 0.5, sy - q["L"] / k, sx + q["W"] / k - 0.5, sy, 0.18)
+        c.line(sx + 0.5, sy - q["L"] / k, sx + 0.5, sy, 0.6)
         cf, pins = set(), set()
         for hh in q["holes"]:
-            X, Y = sx + (q["W"] - hh["p"][1]) / k, sy - hh["p"][0] / k
+            X, Y = sx + hh["p"][1] / k, sy - hh["p"][0] / k
             if hh["dia"] == P["cf_shank"]:
                 c.circle(X, Y, 0.55, BLACK, None, 0)
                 cf.add(hh["p"][0])
@@ -254,9 +274,9 @@ class Figs:
                 pins.add(hh["p"][0])
         c.text(sx + q["W"] / k / 2, sy - q["L"] / k - 1, "верх", 7.5, anchor="m")
         c.text(sx + q["W"] / k / 2, sy + 3.2, "низ", 7.5, anchor="m")
-        c.text(sx - 1.2, sy - q["L"] / k / 2, "зад", 7.5, anchor="m", rot=-90)
+        c.text(sx - 1.2, sy - q["L"] / k / 2, "перёд, кромка 2", 7.5, anchor="m", rot=-90)
         xr = sx + q["W"] / k
-        c.leader(xr - 0.2, sy - 6, xr + 5, sy - 3, "перёд", 7.5, dot=False)
+        c.text(xr + 3, sy - q["L"] / k / 2, "зад", 7.5, anchor="m", rot=-90)
         if cf:
             top = max(cf)
             c.circle(xr + 5, sy - q["L"] / k + 5.4, 0.55, BLACK, None, 0)
@@ -266,7 +286,7 @@ class Figs:
             c.lines(xr + 7, sy - q["L"] / k + 16.2, [f"Ø{num(P['pin_d'])}, {len(pins)} рядов" if len(pins) > 4 else f"Ø{num(P['pin_d'])}, {len(pins)} ряда", "полкодержатели"], 7.5)
         if not cf and not pins:
             c.lines(xr + 5, sy - q["L"] / k + 8, ["отверстий нет,", "декор с двух", "сторон"], 7.5)
-        c.lines(xr + 5, sy - q["L"] / k / 2 + 8, ["показана правая", "пласть панели"], 7.5)
+        c.lines(xr + 5, sy - q["L"] / k / 2 + 8, ["правая пласть:", "вид справа,", "от входа"], 7.5)
 
     def vertical(self, uid, s, done, fixed):
         P = self.P
@@ -337,6 +357,7 @@ class Figs:
         c.leader(*o.p(side(2), P["br_hole"]), *((DX + DW - 2 - text_w(f"саморез 3,5×{num(P['scr_L'])}", 8), o.p(0, 38)[1]) if sg > 0 else (DX + 2, o.p(0, 38)[1])), f"саморез 3,5×{num(P['scr_L'])}", 8)
         c.leader(*o.p(side(P["br_hole"]), -22), *((DX + DW - 2 - text_w("дюбель", 8), o.p(0, -14)[1]) if sg > 0 else (DX + 2, o.p(0, -14)[1])), "дюбель", 8)
         o.dim((x_c - sg * 16, 0), (x_c - sg * 16, P["pad"]), -7 if sg > 0 else 7, pt=8, side=1)
+        o.dim((x_c - sg * 16, P["pad"]), (x_c - sg * 16, P["br_hole"]), -10.5 if sg > 0 else 10.5, pt=8, side=-1)
         o.dim((x_c, P["br_leg"] - 25), (side(P["br_hole"]), P["br_leg"] - 25), 17, pt=8, side=1 if sg > 0 else -1)
         # positions along the depth
         y = 1 + 62 + 3
@@ -456,7 +477,7 @@ class Figs:
         s = int(uid.split("/")[1][0])
         x = b[0][0] + 100
         ids = self.group(uid)
-        o = f.detail(title, "right", 7.5, (b[1][0] + b[1][1]) / 2, b[2][0], x, anchor=(0.46, 0.55 if uid.startswith("П-04") else 0.42), state=ids, cfs=False, pins=False, brackets=False, h=h, hatch=1.0)
+        o = f.detail(title, "left", 7.5, (b[1][0] + b[1][1]) / 2, b[2][0], x, anchor=(0.46, 0.55 if uid.startswith("П-04") else 0.42), state=ids, cfs=False, pins=False, brackets=False, h=h, hatch=1.0)
         strips = [self.by[i]["box"] for i in ids[1:]]
         no = uid.split("/")[0]
         cn = self.by[ids[1]]["no"]
@@ -491,7 +512,7 @@ class Figs:
             f.zdim(x0 + 70, self.z(s, k - 1) + 16, z, pt=9)
         tx = f.a.pt(self.pos[self.host_r[s]][1], 0, 0)[0] + 5
         f.note(*heads[1], tx, f.a.pt(0, 0, z)[1] - 4, ["конфирмат, по 2 шт.", "на полку"], pt=8)
-        self.ribs_view(f, ids[0], "А · рёбра вниз, вид справа")
+        self.ribs_view(f, ids[0], "А · рёбра вниз, вид слева")
         self.right_end(f, s, 4, "Б · правый конец полки")
         return c
 
@@ -533,17 +554,17 @@ class Figs:
             vv = f.a.pt(0, P["D"], z)[1]
             f.note(*heads[0], f.a.pt(2070, P["D"], 0)[0], vv + 9 if k > 1 else vv + 6.5, ["конфирмат, 2 шт."], pt=7.5)
             if k == 3:
-                self.ribs_view(f, uid, "А · рёбра П-04, вид справа")
+                self.ribs_view(f, uid, "А · рёбра П-04, вид слева")
                 self.left_end(f, s, k, "Б · левый конец: уголок", True)
             elif k == 1:
                 self.left_end(f, s, k, "А · левый конец: уголок", True)
                 self.right_end(f, s, k, "Б · правый конец полки")
             else:
-                self.ribs_view(f, uid, "А · ребро вниз, вид справа")
+                self.ribs_view(f, uid, "А · ребро вниз, вид слева")
                 self.left_end(f, s, k, "Б · левый конец: уголок", True)
         else:
             if k == 3:
-                self.ribs_view(f, uid, "А · рёбра П-04, вид справа")
+                self.ribs_view(f, uid, "А · рёбра П-04, вид слева")
             else:
                 x, cut = self.pos["С-03"][1], self.yf - P["br_s4_y"][0]
                 o = f.detail("А · левый конец, вид спереди", "front", 2, x, z, cut, anchor=(0.32, 0.42), pins=False, cfs=False)
@@ -580,7 +601,7 @@ class Figs:
         r = rods[0]
         uid = r["shelf"]
         b = self.by[uid]["box"]
-        o = f.detail("А · штанга под П-04, вид справа", "right", 7.5, (b[1][0] + b[1][1]) / 2, b[2][0], r["x"], anchor=(0.46, 0.30), state=self.group(uid),
+        o = f.detail("А · штанга под П-04, вид слева", "left", 7.5, (b[1][0] + b[1][1]) / 2, b[2][0], r["x"], anchor=(0.46, 0.30), state=self.group(uid),
                      cfs=False, pins=False, brackets=False, hatch=1.0)
         self.rod_side(o, r)
         c.text(*o.p((b[1][0] + b[1][1]) / 2, b[2][1] + 24), "П-04", 9, True, "m")
@@ -647,31 +668,34 @@ class Figs:
     def opening(self):
         """Front view of the finished body with the places where the door opening is measured."""
         P = self.P
-        c = Canvas(FW, 108, "Замер проёма под двери")
-        o = Flat(c, self.S, "front", 25, 14, 104, 0, 0)
+        c = Canvas(FW, 99, "Замер проёма под двери")
+        o = Flat(c, self.S, "front", 27.5, 14, 95, 0, 0)
         o.boxes([(i["box"], "old") for i in self.M["inst"]] + walls(P, 60, 40), self.yf - 100, 0)
         x0, x1 = self.pos["Б-01"][1], self.pos["Б-02"][0]
         for i, z in enumerate((2290, 1130, 130)):
             a, b = o.p(x0, z), o.p(x1, z)
             c.arrow(*a, *b, 0.5, 2.6, both=True)
             c.text((a[0] + b[0]) / 2 - 8, a[1] - 0.9, f"Ш{3 - i}", 9, True, "m")
+        zl = 1060
+        c.line(*o.p(x0, zl), *o.p(x1 + 90, zl), 0.35, BLACK, (5, 1, 0.8, 1))
         for i, x in enumerate((60, 734 + 60, 1460 + 50, 2026 + 60, 2540)):
-            a, b = o.p(x, 0), o.p(x, P["H"])
-            c.arrow(*a, *b, 0.5, 2.6, both=True)
-            c.text(a[0] + (0.8 if i < 4 else -0.8), o.p(0, 1790)[1], f"В{i + 1}", 9, True, "l" if i < 4 else "r")
+            for z, zt, nm in ((0, 420, "а"), (P["H"], 1790, "б")):
+                a, b = o.p(x, zl), o.p(x, z)
+                c.arrow(*a, *b, 0.5, 2.6, both=True)
+                c.text(a[0] + (0.8 if i < 4 else -0.8), o.p(0, zt)[1], f"{nm}{i + 1}", 9, True, "l" if i < 4 else "r")
         c.lines(124, 12, ["Ш1, Ш2, Ш3 — ширина проёма", "между боковинами по линии дверей", "у пола, посередине и у потолка"], 8.5)
-        c.lines(124, 30, ["В1…В5 — высота от пола", f"до потолка в {num(P['D'] - 40)} мм", "от задней стены"], 8.5)
-        c.lines(124, 48, [f"Номинал: ширина {num(P['L_open'])},", f"высота {num(P['H_door_line'])}"], 8.5)
+        c.lines(124, 30, ["штрихпунктир — луч лазера;", "а1…а5 — от луча до пола,", f"б1…б5 — до потолка, в {num(P['D'] - 40)}", "от задней стены"], 8.5)
+        c.lines(124, 51, [f"Номинал: ширина {num(P['L_open'])},", f"высота {num(P['H_door_line'])}"], 8.5)
         # diagonals as a sketch
         k = 75
-        bx, by = 130, 100
-        w, h = P["L_open"] / k, P["H"] / k
+        bx, by = 130, 96
+        w, h = P["L_open"] / k, P["H_vert"] / k
         c.rect(bx, by - h, w, h, WHITE, BLACK, 0.3)
         c.line(bx, by, bx + w, by - h, 0.25, BLACK, (2, 1))
         c.line(bx, by - h, bx + w, by, 0.25, BLACK, (2, 1))
-        c.text(bx + 5.5, by - h + 8.3, "Д1", 9, True, "m", "mid")
-        c.text(bx + w - 5.5, by - h + 8.3, "Д2", 9, True, "m", "mid")
-        c.text(bx, by - h - 1.5, "диагонали проёма", 8.5)
+        c.text(bx + 5.5, by - h + 8.3, "Д2", 9, True, "m", "mid")
+        c.text(bx + w - 5.5, by - h + 8.3, "Д1", 9, True, "m", "mid")
+        c.text(bx, by - h - 1.5, "диагонали: углы боковин", 8.5)
         return c
 
     # ------------------------------------------------ doors
@@ -752,7 +776,7 @@ class Figs:
         b = self.M["tracks"]["top"]
         f.a.move((1300, P["D"], 1750), (1300, P["D"], 2270), 2.6)
         f.name(1300, P["D"], 1650, "Н-01")
-        o = f.detail("А · под потолком, вид справа", "right", 2, (b[1][0] + b[1][1]) / 2, P["H"], self.pos["С-03"][1] + 200, anchor=(0.46, 0.26), state=["Б-02"],
+        o = f.detail("А · под потолком, вид слева", "left", 2, (b[1][0] + b[1][1]) / 2, P["H"], self.pos["С-03"][1] + 200, anchor=(0.46, 0.26), state=["Б-02"],
                      items=[], cfs=False, pins=False, brackets=False, h=66)
         self.track_top(o)
         ym = b[1][0] + (b[1][1] - b[1][0]) / 4
@@ -793,7 +817,7 @@ class Figs:
         b = self.M["tracks"]["bottom"]
         f.a.move((1080, P["D"] + 480, 0), (1080, P["D"] + 40, 0), 2.4)
         f.name(1800, P["D"], 120, "Н-02")
-        o = f.detail("А · у пола, вид справа", "right", 2, (b[1][0] + b[1][1]) / 2, 0, 1000, anchor=(0.42, 0.62), items=[], cfs=False, pins=False, brackets=False)
+        o = f.detail("А · у пола, вид слева", "left", 2, (b[1][0] + b[1][1]) / 2, 0, 1000, anchor=(0.42, 0.62), items=[], cfs=False, pins=False, brackets=False)
         self.track_bottom(o)
         c.win = o.win
         c.line(*o.p(P["D"], 0), *o.p(P["D"], 300), 0.4)
@@ -811,7 +835,7 @@ class Figs:
             c.rect(sx, sy + q, w, 4.6, WHITE, BLACK, 0.3)
             c.line(sx, sy + q + 1.6, sx + w, sy + q + 1.6, 0.13)
             c.line(sx, sy + q + 3.0, sx + w, sy + q + 3.0, 0.13)
-            for xx in (sx + 5, sx + w - 12):
+            for xx in (sx + 0.6, sx + w - 7.6):
                 c.rect(xx, sy + q + 1.7, 7, 1.2, BLACK, None, 0)
         c.arrow(sx - 5, sy + 2.3, sx + 3.6, sy + 2.3, 0.45, 2.6)
         c.arrow(sx + w + 5, sy + 9.3, sx + w - 3.6, sy + 9.3, 0.45, 2.6)
@@ -833,7 +857,7 @@ class Figs:
             return (x, 6, x + w, 99)
         for x, tilt, title in ((0, 24, "А · неверно: дверь наклонена"), (59.5, 0, "Б · верно: дверь по отвесу")):
             win = frame(x, 57, title, "1:30")
-            o = Flat(c, self.S, "right", 30, x + 18, 93, 0, 0, win)
+            o = Flat(c, self.S, "left", 30, x + 18, 93, 0, 0, win)
             o.boxes(walls(P, 60), 1000, 1.0)
             c.win = win
             d = next(d for d in self.S["doors"] if d["lane"] == 0)
@@ -858,7 +882,7 @@ class Figs:
                 c.lines(x + 34.5, 76, ["обведите", "направляющую", "карандашом"], 8)
         win = frame(119, 57, "В · двухсторонняя лента", "1:2")
         b = self.M["tracks"]["bottom"]
-        o = Flat(c, self.S, "right", 2, 119 + 24, 62, (b[1][0] + b[1][1]) / 2, 0, win)
+        o = Flat(c, self.S, "left", 2, 119 + 24, 62, (b[1][0] + b[1][1]) / 2, 0, win)
         o.boxes(walls(P, 60), 1000, 1.4)
         c.win = win
         for yc in self.lanes():
@@ -894,7 +918,7 @@ class Figs:
                 f.a.move((x + 60, P["D"] + 760, 640), (x + 60, P["D"] + 120, 640))
         t = self.M["tracks"]
         yc = (t["top"][1][0] + t["top"][1][1]) / 2
-        o = f.detail("А · 1. верх в направляющую", "right", 2.5, yc, P["H"], 1000, anchor=(0.45, 0.2), items=[], cfs=False, pins=False, brackets=False)
+        o = f.detail("А · 1. верх в направляющую", "left", 2.5, yc, P["H"], 1000, anchor=(0.45, 0.2), items=[], cfs=False, pins=False, brackets=False)
         self.track_top(o)
         if lane == 1:
             self.door_side(o, 0)
@@ -908,7 +932,7 @@ class Figs:
         c.leader(*o.p(ym + 10, a[3] + 7), DX + DW - 24, o.p(0, P["H"] - 66)[1], "верхние ролики", 7.5) if lane == 0 else c.leader(*o.p(ym - 10, a[3] + 7), DX + 2, o.p(0, P["H"] - 96)[1], "верхние ролики", 7.5)
         c.text(DX + DW - 2, o.p(0, P["H"] - 98)[1], "дверь вверх", 7.5, anchor="r")
         yc = (t["bottom"][1][0] + t["bottom"][1][1]) / 2
-        o = f.detail("Б · 2. низ на дорожку", "right", 2.5, yc, 0, 1000, anchor=(0.45, 0.8), items=[], cfs=False, pins=False, brackets=False)
+        o = f.detail("Б · 2. низ на дорожку", "left", 2.5, yc, 0, 1000, anchor=(0.45, 0.8), items=[], cfs=False, pins=False, brackets=False)
         self.track_bottom(o)
         if lane == 1:
             self.door_side(o, 0)

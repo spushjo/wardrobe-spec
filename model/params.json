@@ -1,7 +1,8 @@
 {
   "about": {
     "order": "Шкаф-купе 2600 × 2460 × 450",
-    "spec": "SPEC.md, revision 2, 2026-12-24",
+    "spec": "SPEC.md, revision 3, 2026-12-24",
+    "issue": 2,
     "product_no": {"value": "ШК-2612-01", "origin": "принято", "note": "Marked on every part beside the part number (ГОСТ 16371-2014, 5.4.4). Year, month, order in the month; change it here if the company numbers orders differently"},
     "units": "mm, kg, N, MPa",
     "axes": "X right from the left concrete wall; Y forward from the rear wall; Z up from the finished floor",
@@ -16,7 +17,7 @@
   },
 
   "site": {
-    "note": "Site-measurement sheet, SPEC section 9. null = not measured, nominal value is used.",
+    "note": "Site-measurement sheet, SPEC section 9. null = not measured, nominal value is used. room_h_min and door_line_h_min are smallest a + smallest b of 9.1, not the smallest sum at one point. width_min is measured from the plumb line X = 0, not from the wall.",
     "room_h_min": null,
     "door_line_h_min": null,
     "width_min": null,
@@ -32,7 +33,7 @@
       "W": {"value": 2600, "origin": "задано, замерить", "note": "Width, габарит"},
       "H": {"value": 2460, "origin": "задано, замерить", "note": "Floor to ceiling"},
       "D": {"value": 450, "origin": "задано", "note": "Depth, габарит, doors included"},
-      "H_door_line": {"value": 2460, "origin": "задано, замерить", "note": "Floor to ceiling at the door line, 410 from the rear wall"},
+      "H_door_line": {"value": 2460, "origin": "задано, замерить", "note": "At the door line, 410 from the rear wall: smallest a + smallest b. The top track is levelled at the lowest point of the ceiling, the bottom one at the highest point of the floor"},
       "r_b01": {"value": 0, "origin": "замерить", "note": "How far the rear wall falls back behind Б-01"},
       "r_b02": {"value": 0, "origin": "замерить", "note": "The same behind Б-02"}
     },
@@ -117,6 +118,7 @@
       "scr_L": {"value": 16, "origin": "принято", "note": "Same"},
       "br_extra_y": {"value": 250, "origin": "принято", "note": "Extra left-end bracket, from the shelf's front edge: near the rear, so it holds the shelf down when a rod is pulled out"},
       "br_s4_y": {"value": [45, 300], "origin": "принято", "note": "Section 4 shelf brackets, from the shelf's front edge: near both edges, clear of the spare end holes at 60 and 287"},
+      "br_pack_max": {"value": 16, "origin": "принято", "note": "Thickest packer under a floor, ceiling or wall bracket. The packer follows the gap, so the screw always stays 10 from the end of the panel (15 from its rear edge); without it the screw leaves the board at a gap of 15"},
       "br_foot_y": {"value": 320, "origin": "принято", "note": "Foot of П-07, at the rear"},
       "fix_floor_y": {"value": [80, 270], "origin": "принято", "note": "Floor and ceiling brackets, from the front edge of the стойки"},
       "fix_rear_h": {"value": [1139, 2200], "origin": "принято", "note": "Rear-wall brackets of С-01 to С-03, from the bottom of the panel: same laser line as the dowels of Б-01, clear of every shelf and rib"},
@@ -249,29 +251,37 @@
   },
 
   "documents": {
-    "note": "Numbers that only the two documents need. build.py and check.py do not read this block; docgen/ does. Listed in SPEC.md, section 11.",
+    "note": "Numbers that only the two documents need. No panel size or hole depends on them: build.py does not read this block. check.py tests the site norms (its section 10), docgen/ prints the rest. Listed in SPEC.md, section 11.",
     "team": {
       "people": {"value": 2, "origin": "принято", "note": "A 2450 panel is raised and held by two"},
       "hours_body": {"value": 9, "origin": "принято", "note": "My estimate for two people and 34 steps, not a measured time. Correct it after the first wardrobe"},
       "hours_doors": {"value": 3, "origin": "принято", "note": "My estimate for two people and 7 steps, not a measured time"}
     },
     "site_check": {
-      "room_h_low": {"value": 2, "origin": "принято", "note": "Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little"},
-      "room_h_high": {"value": 10, "origin": "принято", "note": "The gap above Б-02 becomes too wide to close with sealant or a strip"},
+      "room_h_low": {"value": 2, "origin": "принято", "note": "Smallest a + smallest b. Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little"},
+      "room_h_high": {"value": 10, "origin": "принято", "note": "Smallest a + b at Б-02. The gap above Б-02 becomes too wide to close with sealant or a strip"},
       "width_need": {"value": 2605, "origin": "принято", "note": "SPEC 9.2"},
+      "room_h_max": {"value": 15, "origin": "принято", "note": "Smallest a + largest b. Beyond it a ceiling bracket would need a packer over br_pack_max"},
       "level_dev": {"value": 15, "origin": "принято", "note": "SPEC 9.1: largest minus smallest a, or b"},
-      "rear_dev": {"value": 15, "origin": "принято", "note": "SPEC 9.3"},
+      "zone_dev": {"value": 5, "origin": "принято", "note": "Front line of the стойки to the front edge of Б-01 and Б-02: door zone 100 ± 5. The track with its setback needs 82.5"},
+      "back_free": {"value": 1, "origin": "принято", "note": "Between the most protruding point of the glued ХДФ and the rear edge of the shelves"},
+      "rear_dev": {"value": 15, "origin": "принято", "note": "SPEC 9.3: largest minus smallest gap to a laser line parallel to the rear wall"},
+      "ref_line": {"value": 500, "origin": "принято", "note": "Floor line parallel to the rear wall, in front of the wardrobe (450 deep). Everything in plan is set out from it, not from the uneven walls"},
+      "square_a": {"value": 900, "origin": "принято", "note": "Right-angle check on the floor, leg along a panel line: 900 / 1200 / 1500 is 3:4:5 and fits the free floor of 2450"},
+      "square_b": {"value": 1200, "origin": "принято", "note": "Same, leg along the floor line"},
+      "square_small": {"value": [600, 800], "origin": "принято", "note": "The same check in a hallway too narrow for the large triangle, which reaches 1400 from the rear wall: 600 / 800 / 1000"},
+      "square_small_tol": {"value": 0.5, "origin": "принято", "note": "The small triangle has to be read more closely for the same angle"},
       "corner_len": {"value": 450, "origin": "принято", "note": "SPEC 9.3: square, 450 along each side"},
-      "corner_dev": {"value": 5, "origin": "принято", "note": "Gap at the end of the square that can still be trimmed off Б-01"}
+      "corner_dev": {"value": 5, "origin": "принято", "note": "Gap at the end of the square. Б-01 stands square to the front line; packers at its dowels take up the gap, nothing is trimmed"}
     },
     "tolerances": {
       "tol_overall": {"value": 5, "origin": "принято", "note": "ГОСТ 16371-2014, 5.2.1, table 1: over 2000 to 3150, ±5"},
-      "tol_gap": {"value": 1, "origin": "принято", "note": "Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened"},
+      "tol_gap": {"value": 1, "origin": "принято", "note": "Upwards only, +1/-0, while the panels are being set: a просвет smaller than nominal does not let the shelf in. Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened"},
       "tol_mark": {"value": 1, "origin": "принято", "note": "As close as a pencil line on a laser beam can be drawn and read with a tape"},
       "tol_plumb": {"value": 2, "origin": "принято", "note": "About one line of the bubble on a 2 m level; more shows as a wedge beside the closed door"},
       "level_len": {"value": 2, "origin": "принято", "note": "Length of that level, m"},
       "tol_shelf": {"value": 1, "origin": "принято", "note": "A longer slope shows against the straight front edge of the стойка"},
-      "tol_diag": {"value": 3, "origin": "принято", "note": "A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier"},
+      "tol_diag": {"value": 3, "origin": "принято", "note": "Between the corners of Б-01 and Б-02, not floor to ceiling: a sloping floor must not spoil it. A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier"},
       "tol_track": {"value": 2, "origin": "принято", "note": "The rollers can still even out the doors; ГОСТ 16371-2014, 5.2.2 allows gaps up to 2 at doors"},
       "door_force": {"value": 3, "origin": "принято", "note": "ГОСТ 16371-2014, 5.2.30, table 3: force to slide a door, at most 3.0 даН"},
       "cut_tol": {"value": 0.5, "origin": "принято", "note": "Usual for a panel saw; shelves are cut +0/-0.5, because a long shelf pushes the стойки apart (SPEC section 4)"},

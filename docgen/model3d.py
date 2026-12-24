@@ -340,8 +340,9 @@ def step_dims(S, F, B, s):
             d.add("замер", (x0, D, z), (x1, D, z), name=f"Ш{i + 1}")
         for i, u in enumerate(("Б-01", "С-01", "С-02", "С-03", "Б-02")):
             x = by[u]["box"][0][1] + 60 if u != "Б-02" else x1 - 60
-            d.add("замер", (x, D - 40, 0), (x, D - 40, H), name=f"В{i + 1}")
-        d.add("замер", (x0, D, 0), (x1, D, H), name="Д1", dash=True).add("замер", (x0, D, H), (x1, D, 0), name="Д2", dash=True)
+            d.add("замер", (x, D - 40, 1060), (x, D - 40, 0), name=f"а{i + 1}").add("замер", (x, D - 40, 1060), (x, D - 40, H), name=f"б{i + 1}")
+        lo, hi = pad, pad + P["H_vert"]              # corners of the panels: the floor may slope, the panels stand level
+        d.add("замер", (x0, D, lo), (x1, D, hi), name="Д1", dash=True).add("замер", (x0, D, hi), (x1, D, lo), name="Д2", dash=True)
     elif t.startswith("Верхняя направляющая"):
         b = M["tracks"]["top"]
         d.add("размер", (b[0][0], b[1][1], b[2][0]), (b[0][1], b[1][1], b[2][0]), (0, 0, -90))
@@ -454,7 +455,7 @@ def data():
     keep = ("W", "H", "D", "t_w", "t_hdf", "pad", "gap_top", "B_shelf", "H_vert", "L_open", "door_w", "door_h", "rod_L", "rod_w", "rod_h", "rod_travel", "cf_L", "cf_head", "pin_d", "pin_depth", "pin_out",
             "scr_d", "scr_L", "br_t", "br_leg", "br_w", "an_d", "an_L", "an_embed", "slide_in", "tol_diag", "tol_track", "e_main", "e_thin")
     return {
-        "about": {"order": f"Шкаф-купе {num(P['W'])} × {num(P['H'])} × {num(P['D'])}", "product": P["_product"], "issue": f"Выпуск 1 от {rev[4]}.{rev[3]}.{rev[2]}, по SPEC, ред. {rev[1]}", "nominal": P["_nominal"], "status": assembly.status(P),
+        "about": {"order": f"Шкаф-купе {num(P['W'])} × {num(P['H'])} × {num(P['D'])}", "product": P["_product"], "issue": f"Выпуск {raw['about']['issue']} от {rev[4]}.{rev[3]}.{rev[2]}, по SPEC, ред. {rev[1]}", "nominal": P["_nominal"], "status": assembly.status(P),
                   "visits": [[1, first_door - 1, "Выезд 1. Корпус"], [first_door, len(B.steps), "Выезд 2. Двери-купе"]]},
         "P": {k: r3(P[k]) for k in keep}, "base": B.base, "yf": M["yf"], "lift": max(P["strip_h_l"], P["strip_h_r"]) + P["pin_out"],
         "parts": parts, "inst": inst, "fast": fast, "names": names, "hardware": hardware, "steps": st, "dims": general_dims(S), "glue": glue,

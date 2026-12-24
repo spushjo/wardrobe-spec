@@ -159,8 +159,9 @@ const JOBS = {
     await p.tap('#grip'); await settle(p);
     await p.tap('.path button'); await settle(p); check('the list holds every step', await p.locator('.list.steps button').count() === await p.evaluate(() => model.D.steps.length)); await shot(p, 'phone-all-steps');
     await p.locator('.list.steps button').nth(33).tap(); await settle(p); check('the list opens a step', (await state(p)).step === 34);
-    const f = p.locator('#form input'); for (const [i, v] of ['2571', '2569,5', '2570', '2460', '2461', '2459', '2460', '2462', '3561', '3566'].entries()) await f.nth(i).fill(v);
-    const res = await p.locator('#form output b').allTextContents(); check('the form counts the smallest sizes and the difference', res.join('|') === '2569,5|2459|5', res); check('a difference above the limit turns red', await p.locator('#form output.bad').count() === 1);
+    const lost = await p.evaluate(() => model.D.steps[33].dims.filter(d => d.name && !model.Overlay.log.some(o => o.text === d.name)).map(d => d.name)); check('every size of the form is shown on the picture', !lost.length, lost);
+    const f = p.locator('#form input'); for (const [i, v] of ['2571', '2569,5', '2570', '1002', '1003', '1001', '1002', '1004', '1458', '1457', '1460', '1459', '1461', '3548', '3553'].entries()) await f.nth(i).fill(v);
+    const res = await p.locator('#form output b').allTextContents(); check('the form counts the smallest sizes and the difference', res.join('|') === '2569,5|1001|1457|5', res); check('a difference above the limit turns red', await p.locator('#form output.bad').count() === 1);
     await p.locator('#form').scrollIntoViewIfNeeded(); await p.evaluate(() => document.querySelector('#form').scrollIntoView()); await shot(p, 'phone-form');
     await p.tap('#ok'); await p.reload(); await p.waitForFunction(() => window.model); b = await state(p); check('after a reload: the same step, the tick and the typed sizes', b.step === 34 && await p.getAttribute('#ok', 'aria-pressed') !== null && await p.locator('#form input').first().inputValue() === '2571', b.step);
     await p.tap('#draft'); await settle(p); check('the notice about draft sizes opens', (await p.textContent('#panel')).includes('номинальные')); await shot(p, 'phone-draft');

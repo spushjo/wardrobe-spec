@@ -1,8 +1,10 @@
 # SPEC: шкаф-купе 2600 × 2460 × 450
 
-Approved design for this order. It overrides `brief.md`. Revision 2, 2026-12-24. Product number: **ШК-2612-01** (`принято`).
+Design for this order. It overrides `brief.md`. Revision 3, 2026-12-24. Revision 2 is approved; the changes of revision 3 below are **not approved yet**. Product number: **ШК-2612-01** (`принято`).
 
 All geometry lives in `model/params.json`; `python model/check.py` tests it and compares it with this document.
+
+**Changed in revision 3** (2026-12-24, after an independent review of the documents): no panel size, hole position or hardware quantity changed. Changed are site rules: panels and doors are both sized from smallest a + smallest b (5, 9.1); the стойки stand on a straight front line, not hard against an uneven back (6); packers go under brackets where the gap is larger than nominal (6); Б-01 is not trimmed on site (9.3); the wardrobe is set out from one floor line and not from the walls (6); the dowel holes of Б-01 wait for the dowel (6, 10); the floor is checked at the door line (9.1, 10). Added are the screw positions on the centre supports (4) and the rule for hole heights when the board is not 16 thick (9.4).
 
 **Changed in revision 2** (approved 2026-12-24, reasons in `model/feasibility.md`): 12 more ribs, because the shelves sagged past the limit over the years; Ц-02 is 70 high instead of 60; loads raised to 30 kg on shelves 1 to 3 and 12 kg on П-05; missing screws, dowels, bracket positions and door part numbers added; two items added to the measurement sheet. No section, shelf level or panel other than Ц-01 and Ц-02 changed.
 
@@ -191,7 +193,7 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | Both ends, section 4 | 2 corner brackets per end, underneath, 45 and 300 from the front edge; nothing shows on the outside of Б-02 |
 | Left end of both mezzanine shelves and shelf 3 (sections 1 and 2), and of all shelves in section 3 | 1 extra corner bracket, 250 from the front edge, so the стойки cannot spread. In section 3 it also keeps П-04 on its pins when the loaded rod is pulled out |
 | Rib to its shelf | 3 конфирматы 7×50 through the shelf, in the middle of the rib and 50 from each end, fitted in the workshop. From above; the front rib of П-04 from below |
-| Shelf to the centre support below it | 2 конфирматы 7×50 from above |
+| Shelf to the centre support below it | 2 конфирматы 7×50 from above, 60 and 287 from the front edge, on the middle of the shelf length (355) (`принято`: the same distances as at the стойки) |
 | Foot of each П-07 | 1 corner bracket, 320 from the front edge |
 
 Конфирмат holes are Ø5 blind in the end, Ø7 through, Ø10 countersink: [Häfele step drill 001.22.485](https://files.hafele.co.uk/catalogfiles/www/14CFC416A.pdf) for 38 and 50 mm confirmats. Depth in the end is at least 50 − 16 = 34; 36 is used (`принято`).
@@ -244,7 +246,7 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | Size | Formula | Result |
 |---|---|---|
 | Opening width Lпр | 2600 − 2 × 16 | 2568 |
-| Opening height Нпр | floor to ceiling at the door line | 2460 |
+| Opening height Нпр | smallest a + smallest b at the door line (9.1) | 2460 |
 | Track length | Lпр | 2568 |
 | Door height | Нпр − 45 | 2415 |
 | Door width, 4 alternating, with шлегель | (Lпр + 65) / 4 = 658.25 | 658 |
@@ -299,9 +301,17 @@ Brackets: 3 × 6 + 4 + 3 = 25.
 
 **Bracket positions** (`принято`). Floor and ceiling: 80 and 270 from the front edge of the стойки; on Б-02 at the same depth. Rear wall: 1139 and 2200 from the bottom of the panel, the same laser line as the dowels of Б-01; Б-02 has a third one at 600. All sit on the right face of the стойки and the inner face of Б-02.
 
+**Setting out in plan.** Everything is set out from one floor line, 500 from the rear wall at both ends of the wardrobe and so parallel to it. X = 0 and the lines of all panels are at a right angle to that line, not to the walls. Checked with 900 / 1200 / 1500 within 1: the shelf corners then leave the front line by at most 1. `принято`: the corner may be out by 5 on 450, which is 29 over the width of the wardrobe.
+
+**Front line.** The front edges of the стойки stand on one straight line, parallel to that floor line, 348 forward of the most protruding point of the glued ХДФ: 347 of panel and 1 free. The front edges of Б-01 and Б-02 are 100 ± 5 ahead of it. Where the wall falls back, the gap stays behind the стойки. `принято`: the shelves are 347 deep as well, so a стойка pushed into a hollow of the wall would leave the shelf in front of its neighbours.
+
+**Packers under brackets.** The screw of a bracket sits 15 from its corner. At the floor the panel stands on 5, so the screw is 10 from the end of the panel. Where the gap is larger, a packer as thick as the difference (gap − 5; at the rear wall, the whole gap) goes between the bracket and the building, and the screw stays 10 from the end. At most 16; beyond that, stop. The dowel must be longer by the packer, and at the rear wall also by the 3 of ХДФ, so that it still sits at full depth in the wall. `принято`: without it the screw comes out of the board at a gap of 15.
+
+**Dowel holes of Б-01.** Position is settled, diameter is not: Ø8 is for the reference dowel. Drill and countersink them only after the dowel is chosen (section 10, item 5). The heads must sit flush, or the caps do not close.
+
 **Dowel strength.** The calculation uses fischer SXR 8×80 T as a reference: 990 N in tension, only in concrete at least 100 thick ([load table](https://www.bespoakinteriors.co.uk/wp-content/uploads/2021/10/fischer-SXR-frame-fixing-wall-plug-screw-load-ratings-2.pdf)). The most loaded rear-wall dowel needs 451 N. Solid brick gives 570, perforated brick only 170. The supplier may offer an equal dowel.
 
-**Height chain of a vertical:** 5 pads + 2450 panel + 5 gap = 2460. `принято`: 5 below keeps the board off a wet floor and takes up its slope; 5 above lets the panel stand up. The gap above Б-02 is visible, so it is closed with sealant or a cover strip.
+**Height chain of a vertical:** 5 pads + 2450 panel + 5 gap = 2460. `принято`: 5 below keeps the board off a wet floor and takes up its slope; 5 above lets the panel stand up. The gap above Б-02 is visible, so it is closed with sealant up to 5 and with a décor strip, cut in the workshop to the measurement, above that.
 
 Before drilling concrete, check for hidden wiring and pipes. If the floor is heated, don't drill it: brackets are glued instead, and the ceiling and wall brackets carry the fixing.
 
@@ -373,14 +383,17 @@ Set the laser horizontal at about 1 m. At each point measure down to the floor (
 |---|---|---|
 | Vertical length = smallest a + smallest b − 10 | 2450 | Б-01, Б-02, С-01 to С-03, all ХДФ |
 | Mezzanine clear height = smallest a + smallest b − 1976 | 484 | No panel; note it on the drawing |
-| Door height = smallest (a + b) at 410 − 45 | 2415 | Doors, only after assembly |
+| Check before unpacking, with panels already cut to length Lв: smallest a + smallest b at least Lв + 8 | 2458 | Lower: stop. The sum at a single point is not enough, because floor and ceiling can slope together |
+| Same check: smallest a + largest b at most Lв + 25; at X = 2592, smallest a + b there at most Lв + 20 | 2475; 2470 | Higher: stop. Ceiling brackets with packers up to 16; the gap above Б-02. At the first measurement a larger difference means asking the designer, because all verticals have one length |
+| Door height = smallest a + smallest b at 410 − 45 | 2415 | Doors, only after assembly. Both tracks are straight, so a slope takes height away although a + b stays the same |
+| Largest minus smallest a at 410, over 2 | – | Not a stop for the body. The bottom track needs levelling: section 10, item 7 |
 | Pads under each vertical = 5 + (its a − smallest a) | 5 | Pads only |
 | Shelf heights and drilling | unchanged | – |
 | Difference between largest and smallest a, or b, over 15 | – | Stop and ask the designer |
 
 ### 9.2 Width
 
-Measure from the left wall to the first obstacle on the right (wall corner, door frame, open entrance door).
+Measure from a plumb line through the most protruding point of the left wall (X = 0) to the first obstacle on the right (wall corner, door frame, open entrance door). Not from the wall itself: where it falls back, the value would come out too large.
 
 | Height | 30 from rear wall | 450 from rear wall |
 |---|---|---|
@@ -400,22 +413,24 @@ Check with nominal values: (2600 − 80 − 1100) / 2 = 710.
 
 | What | Where | Result |
 |---|---|---|
-| Left wall: gap to a plumb laser line | Heights 100, 1200, 2400; at 30 and 420 from the rear wall | |
-| Rear wall: gap to a laser line parallel to it | X = 8, 734, 1460, 2026, 2592; heights 100, 1200, 2400 | |
+| Left wall: gap to a plumb laser line at a right angle to the rear laser line | Heights 100, 1200, 2400; at 30 and 420 from the rear wall | |
+| Rear wall: gap to a laser line parallel to it, 500 from it at X = 8 and X = 2592 | X = 8, 734, 1460, 2026, 2592 and between them; heights 100, 1200, 2400 | |
 | Corner between left and rear wall | Square, 450 along each side | |
 
 | Rule | Affects |
 |---|---|
-| Left wall out of plumb by up to 10: Б-01 stands plumb against the highest point, packers behind, gap covered | No panel |
+| Left wall out of plumb by up to 10: Б-01 stands plumb against the highest point, packers behind, gap covered | No panel. The dowel must be longer by the packer |
+| Corner: gap at the end of the square over 5 | Stop and ask the designer. Up to 5, Б-01 stands square to the front line, with packers at its dowels |
 | Left wall out by more than 10 | Stop and ask the designer: a filler strip is needed and the width chain changes |
-| Rear wall: depth of Б-01 = 450 + r at X = 8; depth of Б-02 = 450 + r at X = 2592. Here r is how far the wall falls back there from its most protruding point. Trim to the wall on site | Б-01, Б-02 |
-| Rear wall uneven by more than 15 | Stop and ask the designer |
+| Rear wall: depth of Б-01 = 450 + r at X = 8; depth of Б-02 = 450 + r at X = 2592. Here r is the smallest of the three gaps (heights 100, 1200, 2400) minus the smallest gap on the whole wall. Set in the workshop before cutting; nothing is trimmed on site. Set r to 0 if in doubt: the gap at the back is hidden | Б-01, Б-02 |
+| Rear wall uneven by more than 15 (largest minus smallest gap) | Stop and ask the designer |
 
 ### 9.4 Boards on delivery
 
 | What | Rule | Affects |
 |---|---|---|
-| Actual thickness of white ЛДСП and of décor ЛДСП | 15.7 to 16.3: no change. Otherwise L = (2600 − sum of the five verticals − 1100) / 2 | П-01, П-02, П-03, Ц-01, З-01, З-02 |
+| Actual thickness of white ЛДСП and of décor ЛДСП | 15.7 to 16.3: no change. Otherwise L = (W − sum of the five verticals − 1100) / 2, with W from 9.2 (2600 if the width stays) | П-01, П-02, П-03, Ц-01, З-01, З-02 |
+| The same, white board outside 15.7 to 16.3 | The shelves change the heights too: П-06, П-07, shelf levels and every hole height. Enter the real thickness in `model/params.json` and regenerate; don't correct by hand | П-06, П-07, drilling of Б-01 and the стойки |
 | Example: the décor exists only in 18 | L = (2600 − 4 × 16 − 18 − 1100) / 2 = 709 | Same |
 
 ### 9.5 Write down as well
@@ -441,37 +456,43 @@ None of these changes a panel size in section 4, except where section 9 gives th
 | No. | Question | Who answers | What it blocks | Default until answered |
 |---|---|---|---|---|
 | 1 | Closed 2026-12-24: ribs added to all twelve undivided shelves, see section 4 | – | – | – |
-| 2 | Board brand and décor codes, 16 and 10 mm | You and the client | Ordering boards; check thickness by 9.4. Sheets must be at least 2470 long | – |
+| 2 | Board brand and décor codes, 16 and 10 mm | You and the client | Ordering boards; check thickness by 9.4. Sheets must be at least 2470 long. The cutting layouts are drawn for 2750 × 1830 and need at least 2738 of its length: any other sheet needs a new layout | – |
 | 3 | Полкодержатель model: distance from hole axis to shelf underside, drilling depth | Workshop | Drilling Б-01, С-01, С-02. Not cutting | – |
-| 4 | Pull-out rod: article, load rating, hole spacing. Closed length must be 331 or less | Supplier | Marking П-04, load label | Rating: the lower of 10 kg and the maker's |
-| 5 | Dowels and screws for concrete and for the rear wall: type, depth, load (needed: section 6) | Supplier, after 9.5 | Fixing on site | `уточнить у поставщика` |
+| 4 | Pull-out rod: article, load rating, hole spacing. Closed length 302 or less, as in section 3 (331 is the room there, but 29 of it is the reserve to the doors) | Supplier | Marking П-04, load label | Rating: the lower of 10 kg and the maker's |
+| 5 | Dowels and screws for concrete and for the rear wall: type, depth, load (needed: section 6). For Б-01 also the hole diameter in the panel, the head and the cap | Supplier, after 9.5 | Fixing on site; drilling the 6 dowel holes of Б-01. Not cutting | `уточнить у поставщика` |
 | 6 | Is the 2024 Aristo catalogue still current? A dealer site mentions a revision dated 08.12.2026 | Supplier | Ordering doors | Formulas in section 5 |
-| 7 | Offset of the bottom track from the top track; height adjustment of the rollers | Supplier | Installing doors | `уточнить у поставщика` |
+| 7 | Offset of the bottom track from the top track; height adjustment of the rollers; how to level the bottom track when the floor at the door line is out by more than 2 (it is only taped down); how the стопоры are fixed, and whether a roller can pass over them | Supplier | Installing doors | `уточнить у поставщика` |
 | 8 | Does the rest of the Stage 1 document (variants A and B) contradict four board doors? The caption on page 5 says both variants share the same filling, so they probably differ in the doors | You | Ordering doors. Not cutting | Doors as in section 5 |
 
 ---
 
 ## 11. Numbers added by the documents
 
-Added 2026-12-24 with the first issue of the assembly instruction and the workshop specification. **Not yet approved.** The design does not depend on them: `model/build.py` and `model/check.py` do not read this block (`documents` in `model/params.json`).
+Added 2026-12-24 with the first issue of the assembly instruction and the workshop specification. **Not yet approved.** No panel size or hole depends on them: `model/build.py` does not read this block (`documents` in `model/params.json`). `model/check.py` tests that a room within these limits still takes the wardrobe.
 
 | Number | Value | Origin | Why |
 |---|---|---|---|
 | People | 2 | `принято` | A 2450 panel is raised and held by two |
 | Time for the body, first visit | 9 h | `принято` | My estimate for two people and 34 steps, not a measured time. Correct it after the first wardrobe |
 | Time for the doors, second visit | 3 h | `принято` | My estimate for two people and 7 steps, not a measured time |
-| Room lower than nominal: stop beyond | 2 | `принято` | Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little |
-| Room higher than nominal: stop beyond | 10 | `принято` | The gap above Б-02 becomes too wide to close with sealant or a strip |
+| Room lower than nominal, by smallest a + smallest b: stop beyond | 2 | `принято` | Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little |
+| Room higher than nominal, smallest a + largest b: stop beyond | 15 | `принято` | A ceiling bracket would need a packer over 16 |
+| The same at Б-02: stop beyond | 10 | `принято` | The gap above Б-02 becomes too wide to close with sealant or a strip |
 | Free width needed for 2600 | 2605 | `принято` | 9.2 |
 | Floor or ceiling out of level: stop beyond | 15 | `принято` | 9.1: largest minus smallest a, or b |
 | Rear wall out of line: stop beyond | 15 | `принято` | 9.3 |
-| Left corner: gap at the end of a square with sides of 450 | 5 | `принято` | 9.3. A larger gap can no longer be trimmed off Б-01 |
+| Floor line for setting out, from the rear wall | 500 | `принято` | Clear of the wardrobe, which is 450 deep |
+| Right-angle check on the floor | 900 / 1200 / 1500, ±1 | `принято` | 3 : 4 : 5; reaches 1400 from the rear wall. In a narrower hallway 600 / 800 / 1000, ±0.5 |
+| Left corner: gap at the end of a square with sides of 450 | 5 | `принято` | 9.3. Taken up with packers; nothing is trimmed |
+| Thickest packer under a bracket | 16 | `принято` | Section 6. This one is in the model (`br_pack_max`) |
+| Door zone, front line of the стойки to the front edge of Б-01 and Б-02 | 100 ± 5 | `принято` | The top track with its setback needs 82.5 |
+| Free behind the shelves, at the most protruding point of the ХДФ | 1 | `принято` | Shelves and стойки are both 347 deep, so without it nothing is free |
 | Overall size | ±5 | `принято` | ГОСТ 16371-2014, 5.2.1, table 1: over 2000 to 3150, ±5 |
-| Просвет of a section | ±1 | `принято` | Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened |
+| Просвет of a section | +1/-0 while the panels are set; ±1 at the final check | `принято` | A просвет under nominal does not let the shelf in. Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened |
 | Marking, height of a panel against the base line | ±1 | `принято` | As close as a pencil line on a laser beam can be drawn and read with a tape |
 | Out of plumb over 2 m | 2 | `принято` | About one line of the bubble on a 2 m level; more shows as a wedge beside the closed door |
 | Shelf out of level over its length | 1 | `принято` | A longer slope shows against the straight front edge of the стойка |
-| Diagonals of the door opening differ by | 3 | `принято` | A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier |
+| Diagonals between the corners of Б-01 and Б-02 differ by | 3 | `принято` | Not measured floor to ceiling, because a floor that slopes by 5 alone gives 3.5. A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier |
 | Top track out of level; door gap uneven | 2 | `принято` | The rollers can still even out the doors; ГОСТ 16371-2014, 5.2.2 allows gaps up to 2 at doors |
 | Force to slide a door | 3 даН | `принято` | ГОСТ 16371-2014, 5.2.30, table 3: force to slide a door, at most 3.0 даН |
 | Cutting, any part except shelf length | ±0.5 | `принято` | Usual for a panel saw; shelves are cut +0/-0.5, because a long shelf pushes the стойки apart (section 4) |

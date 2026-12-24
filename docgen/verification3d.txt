@@ -9,7 +9,7 @@ PASS  Steps: parts and fasteners in the picture match the text: 169 compared
 PASS  Doors: every section opens as far as model/check.py says: 8 compared
 PASS  Browser job «model»: 0 compared
 PASS  Browser job «phone»: 28 compared
-PASS  Browser job «steps»: 15 compared
+PASS  Browser job «steps»: 16 compared
 PASS  Browser job «desktop»: 22 compared
 PASS  Browser job «phone1»: 14 compared
 PASS  Browser job «phone2»: 14 compared
@@ -25,4 +25,4 @@ PASS  Browser job «firefox»: 4 compared
 PASS  Console: no errors, no warnings, no messages at all: 15 compared
 NOTE  Firefox printed 33 performance notices («Tex image ... is incurring lazy initialization») while three.js prepares its light texture. Not errors; Chromium and WebKit print nothing
 
-1130 comparisons, 0 differences. Page: 1.08 MB, opens in phone 1330 ms, desktop 1295 ms, webkit 843 ms, firefox 2065 ms
+1131 comparisons, 0 differences. Page: 1.09 MB, opens in phone 1353 ms, desktop 1445 ms, webkit 1673 ms, firefox 2066 ms

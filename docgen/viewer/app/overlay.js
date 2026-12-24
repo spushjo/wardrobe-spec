@@ -54,7 +54,7 @@ const Overlay = (() => {
     const tw = textWidth(text) + 12, ang = Math.atan2(B[1] - A[1], B[0] - A[0]), along = Math.abs(Math.cos(ang)) * tw + Math.abs(Math.sin(ang)) * (st.plate.size + 6);
     // the number stands in the middle of its line; if that place is taken it moves along the line, or to its other side
     const on = k => [lerp(A[0], B[0], k), lerp(A[1], B[1], k)], spots = [];
-    if (d.name) spots.push(on(d.dash ? 0.24 : d.name[0] === 'В' ? 0.36 : 0.3));
+    if (d.name) for (const k of [d.dash ? 0.24 : 'аб'.includes(d.name[0]) ? 0.5 : 0.3, 0.36, 0.17, 0.42, 0.6, 0.67, 0.8]) spots.push(on(k));   // a size of the form must never drop out
     else {
       if (len >= along + 16) for (const k of [0.5, 0.62, 0.38, 0.74, 0.26, 0.86, 0.14]) if (Math.min(k, 1 - k) * len > along / 2 + 9) spots.push(on(k));
       const nx = -Math.sin(ang), ny = Math.cos(ang), s = ny > 0 || (Math.abs(ny) < 0.2 && nx < 0) ? -1 : 1, h = Math.abs(nx) * tw / 2 + Math.abs(ny) * 11 + 5, [x, y] = on(0.5);

@@ -72,7 +72,7 @@ class Step:
             for i in state:
                 b = by[i]
                 items.append((b["box"], "new" if i in self.new else "old", 45 if b["place"] in ("vertical", "support") else -45))
-        d = {"front": 1, "right": 0, "top": 2}[view]
+        d = {"front": 1, "left": 0, "top": 2}[view]
         o.boxes(items + walls(self.P), cut, hatch, far=far)
         near = 14
         if cfs:

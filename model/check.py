@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True
 import build  # noqa: E402
 from plate import Shelf  # noqa: E402
 
-# Numbers printed in the approved SPEC.md, revision 2, typed here on purpose: the model must reproduce them.
+# Numbers printed in SPEC.md, revision 3, typed here on purpose: the model must reproduce them.
 SPEC_PANELS = {  # number: (finished L, W, cut L, W, pieces)
     "Б-01": (2450, 450, 2450, 448, 1), "Б-02": (2450, 450, 2450, 448, 1), "С-01": (2450, 347, 2450, 345, 1),
     "С-02": (2450, 347, 2450, 345, 1), "С-03": (2450, 347, 2450, 345, 1), "П-01": (710, 347, 710, 345, 6),
@@ -653,8 +653,37 @@ def check_stability(R, M, P, cases, door_kg):
     R.add("INFO", "ГОСТ 19882-91 exempts furniture fixed to floor, wall or ceiling from the tipping test")
 
 
+def check_site(R, M, P):
+    """The deviations that the documents accept on site must leave a wardrobe that can still be put together."""
+    R.head("10. Site norms of the instruction")
+    raw = json.loads((build.HERE / "params.json").read_text(encoding="utf-8"))["documents"]
+    D = {k: e["value"] for g in raw.values() if isinstance(g, dict) for k, e in g.items()}
+    real = P["H_vert"] + 2 * P["e_thin"]
+    R.test(P["pad"] + real < P["H"] - D["room_h_low"], f"Lowest room accepted, smallest a + smallest b = {n1(P['H'] - D['room_h_low'])}: a panel on its pads is {n1(P['pad'] + real)}")
+    gaps = {"floor": P["pad"] + D["level_dev"], "ceiling": P["gap_top"] + D["room_h_max"], "rear wall": D["rear_dev"] + D["back_free"]}
+    pack = {"floor": gaps["floor"] - P["pad"], "ceiling": gaps["ceiling"] - P["gap_top"], "rear wall": gaps["rear wall"]}
+    R.test(max(pack.values()) <= P["br_pack_max"], "Bracket screws stay in the board at the largest gap: " + ", ".join(f"{k} {n1(gaps[k])}, packer {n1(pack[k])}" for k in gaps)
+           + f"; at most {P['br_pack_max']}. Without a packer the screw would be {n1(gaps['floor'] - P['br_hole'])} outside the panel at the floor")
+    axis = P["br_hole"] - P["pad"]
+    R.test(axis - P["scr_d"] / 2 >= P["web_min"], f"With the packer the screw axis is always {n1(axis)} from the end of the panel")
+    R.test(D["cut_tol"] >= 0 and D["tol_gap"] > 0, f"Просвет accepted while panels are set: +{D['tol_gap']}/-0; shelf +0/-{D['cut_tol']}: it goes in, and is at most {n1(D['tol_gap'] + D['cut_tol'])} short")
+    diag = (D["square_a"] ** 2 + D["square_b"] ** 2) ** 0.5
+    skew = D["tol_mark"] * diag / (D["square_a"] * D["square_b"])
+    stagger = skew * max(M["sec_L"].values())
+    R.test(stagger <= D["tol_shelf"], f"Right angle of the floor lines, {n1(D['square_a'])} / {n1(D['square_b'])} / {n1(diag)} within {n1(D['tol_mark'])}: the front corners of a shelf leave the front line by at most {stagger:.2f}")
+    a, b = D["square_small"]
+    small = D["square_small_tol"] * (a * a + b * b) ** 0.5 / (a * b) * max(M["sec_L"].values())
+    R.test(small <= D["tol_shelf"], f"The same with {a} / {b} within {D['square_small_tol']} in a narrow hallway: at most {small:.2f}")
+    need = P["track_top_d"] + P["track_setback"]
+    R.test(P["door_zone"] - D["zone_dev"] >= need, f"Smallest door zone accepted {n1(P['door_zone'] - D['zone_dev'])}; the top track and its setback need {n1(need)}")
+    R.add("INFO", f"Floor and ceiling that slope together by {D['level_dev']} leave a + b unchanged at every point, but the usable height is {D['level_dev']} less. "
+                  "So panels and doors are both sized from smallest a + smallest b")
+    R.add("OPEN", f"The bottom track follows the floor, the top one is level within {D['tol_track']}. How to level Н-02 on a floor that is further out at the door line must come from the supplier",
+          f"Floor at the door line out of level by more than {D['tol_track']}: how to level Н-02")
+
+
 def check_counts(R, M, P, paired, unused, pins, screws, building, holes):
-    R.head("10. Quantities, and agreement with SPEC.md")
+    R.head("11. Quantities, and agreement with SPEC.md")
     # heads that nothing covers
     seen = 0
     for s in paired:
@@ -710,6 +739,7 @@ def run(fix=None, override=None):
     kg = check_doors(R, M, P)
     check_rod(R, M, P)
     check_stability(R, M, P, cases, kg)
+    check_site(R, M, P)
     check_counts(R, M, P, paired, unused, pins, screws, building, holes)
     return R, M, P, cases
 
@@ -718,7 +748,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     fix = sys.argv[sys.argv.index("--fix") + 1] if "--fix" in sys.argv else None
     R, M, P, cases = run(fix)
-    print(f"Шкаф-купе {P['W']} × {P['H']} × {P['D']}: " + (f"proposed fix {fix}, {P['_fixes'][fix]['title']}" if fix else "approved design, SPEC.md revision 2") + f". Изделие {P['_product']}")
+    print(f"Шкаф-купе {P['W']} × {P['H']} × {P['D']}: " + (f"proposed fix {fix}, {P['_fixes'][fix]['title']}" if fix else "design of SPEC.md, revision 3") + f". Изделие {P['_product']}")
     print("\n".join(R.rows))
     print("\nResult")
     print(f"  {R.count['PASS']} passed, {R.count['FAIL']} failed, {R.count['OPEN']} open")

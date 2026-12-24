@@ -120,7 +120,7 @@ def main():
     B = steps.StepBook(S, F)
     P = S["P"]
     rev = re.search(r"revision (\d+), (\d{4})-(\d\d)-(\d\d)", S["raw"]["about"]["spec"])
-    issue = f"Выпуск 1 от {rev[4]}.{rev[3]}.{rev[2]} · по SPEC, ред. {rev[1]}" + (" · размеры номинальные" if P["_nominal"] else " · размеры по замеру")
+    issue = f"Выпуск {S['raw']['about']['issue']} от {rev[4]}.{rev[3]}.{rev[2]} · по SPEC, ред. {rev[1]}" + (" · размеры номинальные" if P["_nominal"] else " · размеры по замеру")
     order = S["raw"]["about"]["order"]
 
     def one(pg):

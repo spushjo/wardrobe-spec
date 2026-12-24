@@ -130,11 +130,11 @@ class Axo:
 
 # ---------------------------------------------------------------- flat views and sections
 
-AX = {"front": (0, 2, 1), "right": (1, 2, 0), "top": (0, 1, 2)}      # paper across, paper up/down, depth
+AX = {"front": (0, 2, 1), "left": (1, 2, 0), "top": (0, 1, 2)}      # paper across, paper up/down, depth
 
 
 class Flat:
-    """front: from the room; right: from the entrance, front edge on the right; top: from above, front edge below."""
+    """front: from the room; left: from the left wall towards the entrance, so the front edge is on the right; top: from above, front edge below."""
 
     def __init__(self, c, S, view, scale, ox, oy, u0=0, v0=0, win=None):
         self.c, self.S, self.P, self.view, self.scale = c, S, S["P"], view, scale
@@ -161,8 +161,13 @@ class Flat:
         """items: (box, kind[, angle]). Boxes that contain the cutting plane are hatched, those behind it are outlined."""
         d = AX[self.view][2]
         self.c.win = self.win
-        back = [i for i in items if i[0][d][1] <= cut + 1e-9 and (far is None or i[0][d][1] > far)]
-        for it in sorted(back, key=lambda i: i[0][d][1]):
+        if self.view == "left":                      # the eye is at a smaller x: what lies behind the cut has a larger one
+            back = [i for i in items if i[0][d][0] >= cut - 1e-9 and (far is None or i[0][d][0] < far)]
+            back.sort(key=lambda i: -i[0][d][0])
+        else:
+            back = [i for i in items if i[0][d][1] <= cut + 1e-9 and (far is None or i[0][d][1] > far)]
+            back.sort(key=lambda i: i[0][d][1])
+        for it in back:
             self.c.poly(self.quad(it[0]), WHITE, BLACK if it[1] == "new" else GREY, thin if it[1] != "new" else 0.4)
         for it in items:
             if it[0][d][0] < cut - 1e-9 and it[0][d][1] > cut + 1e-9:

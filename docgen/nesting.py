@@ -120,10 +120,49 @@ def layout(P, parts, nos, size, name, mat):
             out[-1]["cells"], out[-1]["off"] = repack(out[-1]["cells"], out[-1]["off"], UL, UW, t, k)
     for s in out:
         net = sum(c["L"] * c["W"] for c in s["cells"])
-        s["net"], s["use"] = net / 1e6, net / (SL * SW)
+        s["net"], s["use"], s["len"] = net / 1e6, net / (SL * SW), SL
+        s["order"], s["spare"] = order(P, parts, s), spare(P, parts, s, SW)
     lay = {"name": name, "mat": mat, "size": size, "sheets": out, "nos": nos}
     verify(P, parts, lay)
     return lay
+
+
+def order(P, parts, s):
+    """Cutting order of a sheet whose parts cannot all be freed by ripping first: some of them stand across the strips.
+    None when ripping first is right. Otherwise the block that must be cut across before it is ripped."""
+    k, rows = P["kerf"], s["rows"]
+    over = [c for c in s["cells"] if not any(y - 1e-6 <= c["y"] and c["y"] + c["W"] <= y + w + 1e-6 for y, w in rows)]
+    if not over:
+        return None
+    x0 = min(c["x"] for c in over)
+    end = lambda y, w: max(c["x"] + c["L"] for c in s["cells"] if c not in over and y - 1e-6 <= c["y"] < y + w)
+    block = [(y, w) for y, w in rows if abs(end(y, w) + k - x0) < 1e-6]
+    lo, hi = min(y for y, _ in block), max(y + w for y, w in block)
+    assert all(lo - 1e-6 <= c["y"] and c["y"] + c["W"] <= hi + 1e-6 for c in over), "a part across the strips leaves the block"
+    nos = [c["no"] for y, w in block for c in s["cells"] if c not in over and y - 1e-6 <= c["y"] < y + w]
+    return {"width": hi - lo, "across": x0 - k - P["trim"], "strips": [w for _, w in block], "nos": nos, "edges": sum(1 for n in nos for e in ("перед", "зад") if parts[n]["edges"].get(e)), "rest": (lay_len(P, s) - x0, hi - lo), "over": [c["no"] for c in over]}
+
+
+def lay_len(P, s):
+    return s["len"] - P["trim"]
+
+
+def spare(P, parts, s, width):
+    """Pre-milling allowance per edged side that still fits this layout (it is added to every cutting size)."""
+    t, k, out = P["trim"], P["kerf"], []
+    side = lambda q, c: sum(bool(q["edges"].get(e)) for e in (("перед", "зад", "свободная кромка") if not c["turn"] else ("левый торец", "правый торец", "верх", "низ")))
+    along = lambda q, c: sum(bool(q["edges"].get(e)) for e in (("левый торец", "правый торец", "верх", "низ") if not c["turn"] else ("перед", "зад", "свободная кромка")))
+    inrow = lambda y, w: [c for c in s["cells"] if y - 1e-6 <= c["y"] and c["y"] + c["W"] <= y + w + 1e-6]
+    used = max(y + w for y, w in s["rows"])
+    n = sum(max([side(parts[c["no"]], c) for c in inrow(y, w)] or [0]) for y, w in s["rows"])
+    if n:
+        out.append((width - t - used) / n)
+    for y, w in s["rows"]:
+        cs = inrow(y, w)
+        n = sum(along(parts[c["no"]], c) for c in cs)
+        if n:
+            out.append((s["len"] - t - max(c["x"] + c["L"] for c in cs)) / n)
+    return min(out) if out else None
 
 
 def verify(P, parts, lay):

@@ -58,10 +58,10 @@ class Work:
 
     # ------------------------------------------------ one view of a part
     def view(self, c, no, x, y, k, under=False, title=None):
-        """Part lying flat: bottom or left end on the left, front edge (or joint edge) below. under: seen from below, front edge on top."""
+        """Part lying flat, bottom or left end on the left. Shelf from above: front edge below. Right face of a panel, shelf from below, rib: front (joint) edge on top."""
         P, q, kd = self.P, self.parts[no], kind(no)
         a, b = q["L"] / k, q["W"] / k
-        up = under or kd == "strip"                  # datum edge is drawn on top
+        up = under or kd in ("strip", "up")                   # datum edge is drawn on top
         X = lambda L: x + L / k
         Y = (lambda W: y + W / k) if up else (lambda W: y + b - W / k)
         c.rect(x, y, a, b, WHITE, BLACK, 0.45)
@@ -154,14 +154,14 @@ class Work:
             self.end_detail(c, 205, y, ends[0], ENDS[kd][1], q["T"], {"shelf": ("нижняя пласть", "верхняя пласть"), "up": ("левая пласть", "правая пласть")}[kd])
         return c
 
-    def front_name(self, c, x, yb, hs, X, Y):
+    def front_name(self, c, x, yb, hs, X, Y, top=False):
         """Name of the datum edge, set where no hole is."""
         taken = [X(h["p"][0]) for h in hs if abs(Y(h["p"][1]) - yb) < 9]
         w = text_w("передний край", 8)
         u = x + 9
         while any(t - 2.5 < u + w and t + 2.5 > u for t in taken):
             u += 2
-        c.text(u, yb - 1.9, "передний край", 8)
+        c.text(u, yb + 3.9 if top else yb - 1.9, "передний край", 8)
 
     def end_detail(self, c, x, y, h, name, T, faces, k=1):
         """Blind hole in an end, true size."""
@@ -195,20 +195,20 @@ class Work:
         for hs, at, sign in ((low, y + b + 12, 1), (high, y - 12, -1)):
             if not hs:
                 continue
-            edge = min(h["p"][1] for h in hs) if sign > 0 else max(h["p"][1] for h in hs)
+            edge = max(h["p"][1] for h in hs) if sign > 0 else min(h["p"][1] for h in hs)
             c.ordinate([(X(L), Y(edge) + sign * 1.4) for L in sorted({h["p"][0] for h in hs})], X(0), True, at, k, 9, sign=sign, min_step=3.6)
         for hs, side in ((low, -1), (high, 1)):
             off = 5
             for wv in sorted({h["p"][1] for h in hs}):
                 xx = X(0) if side < 0 else X(q["L"])
-                c.dim(xx, y + b, xx, Y(wv), side * off, k, 8.5)
+                c.dim(xx, y, xx, Y(wv), side * off, k, 8.5)
                 off += 5.5
         c.dim(X(q["L"]), y, X(q["L"]), y + b, 16, k, 9, bold=True)
         c.text(x + a / 2 - 4, y + b / 2, "правая пласть", 9.5, True, "m", "mid")
         c.text(x + 3.4, y + b / 2, "нижний торец", 8, anchor="m", rot=-90) if b > 40 else c.text(x + 3.4, y + b / 2, "низ", 8, anchor="m", rot=-90)
         c.text(x + a - 1.8, y + b / 2, "верхний торец" if b > 40 else "верх", 8, anchor="m", rot=-90)
-        self.front_name(c, x, y + b, q["holes"], X, Y)
-        c.text(x + 40, y + 3.6, "задний край", 8) if not any(abs(X(h["p"][0]) - (x + 48)) < 11 and h["p"][1] > q["W"] - 70 for h in q["holes"]) else c.text(x + a / 2 + 12, y + 3.6, "задний край", 8)
+        self.front_name(c, x, y, q["holes"], X, Y, True)
+        c.text(x + 40, y + b - 1.6, "задний край", 8) if not any(abs(X(h["p"][0]) - (x + 48)) < 11 and h["p"][1] > q["W"] - 70 for h in q["holes"]) else c.text(x + a / 2 + 12, y + b - 1.6, "задний край", 8)
         c.dim(X(0), y + b, X(q["L"]), y + b, 21.5, k, 9, bold=True)
         return c
 
@@ -249,11 +249,11 @@ class Work:
             c.text(x, y - 4, no, 11, True)
             c.text(x + a, y - 4, "правая пласть", 8.5, anchor="r")
             self.names(c, no, x, y, a, b)
-            c.text(x + 9, y + b - 1.9, "передний край", 8)
-            c.text(x + a / 2, y + 3.6, "задний край", 8, anchor="m")
+            c.text(x + 9, y + 3.9, "передний край", 8)
+            c.text(x + a / 2, y + b - 1.9, "задний край", 8, anchor="m")
             off = 6
             for wv in sorted({h["p"][1] for h in q["holes"]}):
-                c.dim(X(q["L"]), y + b, X(q["L"]), Y(wv), off, k, 8.5)
+                c.dim(X(q["L"]), y, X(q["L"]), Y(wv), off, k, 8.5)
                 off += 6
             c.dim(X(q["L"]), y, X(q["L"]), y + b, 18.5, k, 9, bold=True)
             c.dim(X(0), y + b, X(q["L"]), y + b, 9, k, 9, bold=True)
@@ -299,18 +299,18 @@ class Work:
     def datum(self):
         """Three ways a part lies on the bench, always with the datum corner at the same hand."""
         c = Canvas(176, 62, "Базовый угол детали")
-        items = (("Боковины, стойки, опоры", "правая пласть вверх", "низ", "верх", "передний край", False), ("Полки", "верхняя пласть вверх", "левый торец", "правый торец", "передний край", False),
+        items = (("Боковины, стойки, опоры", "правая пласть вверх", "низ", "верх", "передний край", True), ("Полки", "верхняя пласть вверх", "левый торец", "правый торец", "передний край", False),
                  ("Рёбра", "передняя пласть вверх", "левый торец", "правый торец", "кромка к полке", True))
         for i, (t, f, l, r, e, top) in enumerate(items):
             x, w = i * 60 + 3, 50
             c.text(x, 5, t, 9.5, True)
-            y, h = 14, (20 if not top else 11)
+            y, h = 14, (11 if e[0] == "к" else 20)
             y = y + (0 if not top else 4)
             c.rect(x, y, w, h, LIGHT, BLACK, 0.45)
             yf = y if top else y + h
             s = 1 if top else -1
-            if not top:
-                c.line(x, yf - 0.45, x + w, yf - 0.45, 0.8)
+            if e[0] == "п":
+                c.line(x, yf + s * 0.45, x + w, yf + s * 0.45, 0.8)
             c.poly([(x, yf), (x + 5, yf), (x, yf + s * 5)], BLACK, None, 0)
             c.circle(x, yf, 1.5, WHITE, BLACK, 0.45)
             c.circle(x, yf, 0.45, BLACK, None, 0)
@@ -367,8 +367,8 @@ class Work:
         c.line(x - 5, yc, x + T + 5, yc, 0.13, BLACK, (3, 0.7, 0.5, 0.7))
         c.text(x + T / 2, yc + 1.1, f"Ø{num(P['an_d'])}", 8.5, True, "m", halo=False)
         c.dim(x, y + 34, x + T, y + 34, 5, 1, 9)
-        c.lines(136, 59, ["сквозное; потай на", "объекте, под шуруп"], 8)
-        c.lines(1, 59, [f"сквозное с зенковкой Ø{num(P['cf_head'])} — в стойке, полке;", "глухое — в торце полки, стойки, в кромке ребра"], 8)
+        c.lines(136, 59, ["диаметр даёт дюбель;", "потай — на объекте"], 8)
+        c.lines(1, 59, [f"сквозное с зенковкой Ø{num(P['cf_head'])} — в стойке, полке;", "глухое — в торце полки и опоры, в кромке ребра"], 8)
         return c
 
     # ------------------------------------------------ ribs on the shelves
@@ -382,7 +382,7 @@ class Work:
             c.text(x + 1, 5, title, 9.5, True)
             c.text(x + 89, 5, "1:5", 8, anchor="r")
             b = by[uid]["box"]
-            o = Flat(c, S, "right", 5, x + 10, 48, b[1][0], b[2][0])
+            o = Flat(c, S, "left", 5, x + 10, 48, b[1][0], b[2][0])
             ids = [i for i in M["inst"] if i["place"] == "strip:" + uid]
             c.hatch(o.quad(b), 1.4, angle=-45, w=0.13, outline=0.3)
             for i in ids:
