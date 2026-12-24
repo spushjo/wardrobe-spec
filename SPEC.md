@@ -1,0 +1,415 @@
+# SPEC: шкаф-купе 2600 × 2460 × 450
+
+Approved design for this order. It overrides `brief.md`. Date: 2026-12-23.
+
+**Status: do not cut yet.** The site has not been measured. Every size below is nominal until the measurement sheet (section 9) is filled in and its rules are applied. Doors are ordered later still, after the body is standing.
+
+All sizes are in millimetres.
+
+**Origin of numbers**
+
+| Mark | Meaning |
+|---|---|
+| `задано` | Given in the brief, on the sketch, or by you in the interview |
+| `рассчитано` | Computed by code from other values |
+| `принято` | Engineering assumption, with the reason |
+| `замерить` | Must be measured on site before cutting |
+
+**Axes.** X runs from the left concrete wall to the right. Z runs up from the highest point of the finished floor. Y runs forward from the most protruding point of the rear wall.
+
+---
+
+## 1. Overall sizes
+
+| Size | Value | Origin |
+|---|---|---|
+| Width, габарит | 2600 | `задано`, `замерить` |
+| Height, floor to ceiling | 2460 | `задано`, `замерить` |
+| Depth, габарит, doors included | 450 | `задано` |
+| Board thickness | 16 | `задано` (handwritten on the sketch) |
+| Sections | 4 | `задано` |
+| Verticals | 5, including a left боковина | `задано` |
+
+### Width chain
+
+| Element | Size | X from | X to | Origin |
+|---|---|---|---|---|
+| Б-01 боковина левая | 16 | 0 | 16 | `задано` |
+| Section 1, просвет | 710 | 16 | 726 | `задано` |
+| С-01 стойка | 16 | 726 | 742 | `задано` |
+| Section 2, просвет | 710 | 742 | 1452 | `задано` |
+| С-02 стойка | 16 | 1452 | 1468 | `задано` |
+| Section 3, просвет | 550 | 1468 | 2018 | `задано` |
+| С-03 стойка | 16 | 2018 | 2034 | `задано` |
+| Section 4, просвет | 550 | 2034 | 2584 | `задано` |
+| Б-02 боковина правая | 16 | 2584 | 2600 | `задано` |
+
+Sum: 16 + 710 + 16 + 710 + 16 + 550 + 16 + 550 + 16 = 2600.
+
+Inside sections 1 and 2, below the third shelf: 347 + 16 + 347 = 710.
+
+---
+
+## 2. Front view, section by section
+
+Heights are clear gaps (просвет), listed from the ceiling down.
+
+### Sections 1 and 2 (identical, 710 wide)
+
+| Element | Size | Underside at Z | Contents | Origin |
+|---|---|---|---|---|
+| Антресоль | 484 | – | Light boxes | `задано` |
+| Mezzanine shelf, with rear rib | 16 | 1960 | – | `задано` |
+| Gap 6 | 313 | – | Clothes, bags | `рассчитано` |
+| Shelf 5, with rear rib | 16 | 1631 | – | `рассчитано` |
+| Gap 5 | 314 | – | Clothes, bags | `рассчитано` |
+| Shelf 4, with rear rib | 16 | 1301 | – | `рассчитано` |
+| Gap 4 | 314 | – | Clothes, bags | `рассчитано` |
+| Shelf 3, on centre support | 16 | 971 | – | `рассчитано` |
+| Gap 3, split 347 / 347 | 313 | – | Tools, books, jars | `рассчитано` |
+| Shelf 2, on centre support | 16 | 642 | – | `рассчитано` |
+| Gap 2, split 347 / 347 | 313 | – | Tools, books, jars | `рассчитано` |
+| Shelf 1, on centre support | 16 | 313 | – | `рассчитано` |
+| Gap 1, split 347 / 347 | 313 | – | Tools, books, jars | `рассчитано` |
+
+Sum: 484 + 16 + 313 + 16 + 314 + 16 + 314 + 16 + 313 + 16 + 313 + 16 + 313 = 2460.
+
+### Sections 3 and 4 (identical, 550 wide)
+
+| Element | Size | Underside at Z | Contents | Origin |
+|---|---|---|---|---|
+| Антресоль | 484 | – | Light boxes | `задано` |
+| Mezzanine shelf, with rear rib | 16 | 1960 | Rod fixed underneath | `задано` |
+| Hanging space | 1100 | – | Jackets, shirts | `задано` |
+| Upper shelf | 16 | 844 | – | `рассчитано` |
+| Gap 2 | 515 | – | Bags, shoes | `рассчитано` |
+| Lower shelf, level with shelf 1 on the left | 16 | 313 | – | `принято`: drawn level on the sketch |
+| Gap 1 | 313 | – | Shoes | `рассчитано` |
+
+Sum: 484 + 16 + 1100 + 16 + 515 + 16 + 313 = 2460.
+
+### Notes
+
+- There is no bottom panel and no цоколь. The lowest compartments stand on the room floor, as on the printed page. There is no top panel either: the ceiling closes the mezzanine.
+- The верхняя направляющая hangs 40 below the ceiling, so the front opening of the mezzanine is 484 − 40 = 444. Boxes must be lower than that. `рассчитано`
+- The 850 written on the sketch became 515 + 16 + 313 = 844, because 1100 was kept clear and the shelf thickness has to fit.
+
+---
+
+## 3. Depth budget
+
+| Layer, from the wall forward | Size | Origin |
+|---|---|---|
+| Задняя стенка, ХДФ | 3 | `задано` |
+| Shelves, стойки, centre supports | 347 | `рассчитано` |
+| Door zone | 100 | `принято`: 81.5 track plus 18.5 reserve |
+
+Sum: 3 + 347 + 100 = 450.
+
+- The door zone holds a top track 81.5 deep and a bottom track 62.8 deep ([Aristo catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 7).
+- The 18.5 reserve covers mounting tolerance and lets the track sit 1 behind the front edges of the боковины.
+- Боковины Б-01 and Б-02 are the full 450 deep and close the ends of the door zone. The three стойки stop at the door zone.
+- Rod: closed length up to 302. In front of the rear rib there is 347 − 16 = 331, so 29 is left over. `рассчитано`
+- Any other door system must fit within the same 100. If it needs more, the 347 panels change and this spec must be reissued.
+
+---
+
+## 4. Materials, edging, joints, hardware
+
+### Boards
+
+| Where | Material | Origin |
+|---|---|---|
+| Б-01, стойки, shelves, supports, ribs | ЛДСП 16 on type Р2 board, white | `задано`; type Р2 `принято`, needed for the loads in section 7 |
+| Б-02 | ЛДСП 16, décor on both faces | `задано` |
+| Door panels | ЛДСП 10, décor | `задано` |
+| Задняя стенка | ХДФ 3, white | `задано`; colour `принято` to match the inside |
+
+Brand and décor codes are open (section 10).
+
+### Edge banding
+
+| Edge | Кромка | Origin |
+|---|---|---|
+| Front edge of every panel and shelf | 2 | `принято`: takes knocks and hand contact |
+| Front edge of Б-01 | 2, in the décor colour | `принято`: visible beside the closed doors |
+| Top and bottom ends of all verticals; floor end of П-06 | 0.4 | `принято`: keeps out moisture |
+| Rear edge of Б-01 and Б-02 | 0.4 | `принято` |
+| Lower edge and both ends of the ribs | 0.4 | `принято` |
+| Shelf ends, tops and bottoms of supports hidden in a joint | none | Hidden joint surfaces are exempt: ГОСТ 16371-2014, 5.3.2 |
+| Rear edges of shelves and стойки against the ХДФ | none | `принято`: covered by the back panel |
+
+Clause 5.3.2 was read at [meganorm.ru](https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/18/gost_16371-2014_mezhgosudarstvennyy_standart_mebel_obshchie.html).
+
+### Panels
+
+Finished sizes include the edging. Cut size is the finished size minus the 2 mm edge; the 0.4 edge is not deducted (`принято`: it falls only on edges with clearance). If the edge bander pre-mills, the machine setting must add that allowance.
+
+| No. | Panel | Finished size | Cut size | Pcs | Changes with site measurements |
+|---|---|---|---|---|---|
+| Б-01 | Боковина левая, white | 2450 × 450 | 2450 × 448 | 1 | Height, depth |
+| Б-02 | Боковина правая, décor | 2450 × 450 | 2450 × 448 | 1 | Height, depth |
+| С-01, С-02, С-03 | Стойка (each drilled differently) | 2450 × 347 | 2450 × 345 | 3 | Height |
+| П-01 | Shelves 1, 2, 3, sections 1 and 2 | 710 × 347 | 710 × 345 | 6 | Length, if width changes |
+| П-02 | Shelves 4, 5, sections 1 and 2 | 710 × 347 | 710 × 345 | 4 | Length, if width changes |
+| П-03 | Mezzanine shelf, sections 1 and 2 | 710 × 347 | 710 × 345 | 2 | Length, if width changes |
+| П-04 | Mezzanine shelf, sections 3 and 4 | 550 × 347 | 550 × 345 | 2 | No |
+| П-05 | Upper and lower shelf, sections 3 and 4 | 550 × 347 | 550 × 345 | 4 | No |
+| П-06 | Centre support, on the floor | 308 × 347 | 308 × 345 | 2 | No |
+| П-07 | Centre support, between shelves | 313 × 347 | 313 × 345 | 4 | No |
+| Ц-01 | Rear rib for П-02 and П-03 | 700 × 60 | 700 × 60 | 6 | Length, if width changes |
+| Ц-02 | Rear rib for П-04 | 540 × 60 | 540 × 60 | 2 | No |
+| З-01 | ХДФ, section 1 | 2450 × 716 | same | 1 | Height, width |
+| З-02 | ХДФ, section 2 | 2450 × 724 | same | 1 | Height, width |
+| З-03 | ХДФ, section 3 | 2450 × 564 | same | 1 | Height |
+| З-04 | ХДФ, section 4 | 2450 × 556 | same | 1 | Height |
+
+- **Net area:** white ЛДСП 16 is 8.72 m², décor ЛДСП 16 is 1.10 m², ХДФ is 6.27 m². `рассчитано`
+- **Shelf length tolerance:** +0 / −0.5. `принято`: longer shelves would push the стойки out of plumb.
+- **Ribs** are 10 shorter than their shelf, 5 at each end, so they never jam. `принято`
+- **ХДФ joints** fall on the middle of each стойка, with 2 per sheet for clearance: 716 + 724 + 564 + 556 + 4 × 2 = 2568. `рассчитано`
+- **ХДФ sheets** must be at least 2450 long. If the supplier has only 2440, split each sheet at Z 1968, behind the mezzanine shelf.
+
+### Joints
+
+The body is built upright in place, from left to right. Lying down and tipped up, it would need about 2491 of height (2450 × 450 diagonal), and the room has 2460. A single vertical needs only 2450.05 to be raised, plus about 2450 of free floor.
+
+Shelves on both sides of a стойка sit at the same heights, so a конфирмат can be driven from one side only. This gives one rule:
+
+| Shelf end | Joint |
+|---|---|
+| Left end, sections 1 to 3 | 2 полкодержатели Ø5 |
+| Right end, sections 1 to 3 | 2 конфирматы 7×50, driven through the стойка from the right |
+| Both ends, section 4 | 2 corner brackets per end, underneath; nothing shows on the outside of Б-02 |
+| Left end of both mezzanine shelves and shelf 3 (sections 1 and 2), and of all shelves in section 3 | 1 extra corner bracket, so the стойки cannot spread |
+| Rear rib to its shelf | 3 конфирматы 7×50 from above, fitted in the workshop |
+| Shelf to the centre support below it | 2 конфирматы 7×50 from above |
+| Foot of each П-07 | 1 corner bracket at the rear |
+
+Конфирмат holes are Ø5 blind in the end, Ø7 through, Ø10 countersink: [Häfele step drill 001.22.485](https://files.hafele.co.uk/catalogfiles/www/14CFC416A.pdf) for 38 and 50 mm confirmats. Depth in the end is at least 50 − 16 = 34.
+
+**Конфирмат positions on the стойки.** Heights are from the bottom of the panel. The panel stands on 5 mm pads, so height = underside of shelf − 5 + 8. `рассчитано`
+
+| Стойка | Heights of hole axes | Distance from front edge | Holes |
+|---|---|---|---|
+| С-01 | 316, 645, 974, 1304, 1634, 1963 | 60 and 287 | 12 |
+| С-02 | 316, 645, 974, 1304, 1634, 1963 | 60 and 287 | 12 |
+| С-03 | 316, 847, 1963 | 60 and 287 | 6 |
+
+- Distances from the front edge are `принято`. They keep the screws clear of the rib and of the полкодержатели.
+- Полкодержатели sit at 37 and 310 from the front edge of С-01 and С-02, and at 137 and 410 from the front edge of Б-01. Their height depends on the model (section 10, item 3).
+- Eight screw heads stay visible on С-02 inside section 3. They get white caps. All the others are covered by the next shelf.
+
+### Hardware
+
+| Item | Qty | Note | Origin |
+|---|---|---|---|
+| Конфирмат 7×50 | 66 | 30 shelf ends + 24 ribs + 12 centre supports | `рассчитано` |
+| White caps for конфирматы | 36 | 8 on С-02, 24 over the ribs, 4 on top of shelf 3 | `рассчитано` |
+| Полкодержатель Ø5 | 30 | Article: `уточнить у поставщика` | `рассчитано` |
+| Corner bracket for shelves | 23 | 7 left ends + 12 section 4 + 4 support feet | `рассчитано` |
+| Corner bracket for floor, ceiling and rear wall | 25 | Section 6 | `рассчитано` |
+| Dowel and screw for Б-01 | 6 | Section 6 | `рассчитано` |
+| Выдвижная торцевая штанга, 300 | 2 | Article and rating: `уточнить у поставщика` | `задано` |
+| Plastic pads under verticals and П-06 | by site | 5 nominal | `принято` |
+
+---
+
+## 5. Doors
+
+| Item | Value | Origin |
+|---|---|---|
+| Number of doors | 4 | `задано` |
+| System | Aristo СТАНДАРТ, vertical profile C | `задано`; profile `принято` |
+| Tracks | 2, doors alternating between them | `принято`: every section opens fully |
+| Filling | ЛДСП 10, two middle rails, three equal panels | `задано` |
+| Шлегель | Yes | `принято`: seals against dust and softens closing |
+
+**Formulas** from the [Aristo catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 20 (printed p. 19). All results are nominal.
+
+| Size | Formula | Result |
+|---|---|---|
+| Opening width Lпр | 2600 − 2 × 16 | 2568 |
+| Opening height Нпр | floor to ceiling at the door line | 2460 |
+| Track length | Lпр | 2568 |
+| Door height | Нпр − 45 | 2415 |
+| Door width, 4 alternating, with шлегель | (Lпр + 65) / 4 = 658.25 | 658 |
+| Horizontal rail length | Lдв − 51 | 607 |
+| Panel width, ЛДСП 10 | Lдв − 36 | 622 |
+| Panel height, all three together | Ндв − 57 − 2 × 9 | 2340 |
+| Each panel, 12 pcs | 2340 / 3 | 780 |
+
+**Maker's limits** (PDF p. 19)
+
+| Limit | Maker | This design |
+|---|---|---|
+| Height | up to 3200 | 2415 |
+| Width | 500 to 1500 | 658 |
+| Weight | up to 100 kg | about 11 kg of board plus profiles |
+| Height to width | 4:1 at most, 3:1 advised | 3.67:1, so within the limit but slimmer than advised |
+| Full-height 8 or 10 mm board | not recommended | avoided by the two rails |
+
+**Full opening, by section.** Four doors: 710, 710, 550, 550, all complete. With three doors the first hanging section would open by only 263 of 550.
+
+**Order the doors only after the body is standing and the real opening has been measured.**
+
+---
+
+## 6. Fixing to the building
+
+| Part | To what | How | Points | Origin |
+|---|---|---|---|---|
+| Б-01 | Left concrete wall | Screws and dowels through the panel from inside, with packers so it stands plumb | 6: heights 150, 1139 and 2200 from the bottom of the panel, two per height, at 100 and 300 from the rear edge | `принято`: clear of all shelf levels |
+| С-01, С-02, С-03 | Floor | Corner brackets | 2 each | `принято` |
+| С-01, С-02, С-03 | Concrete ceiling | Corner brackets | 2 each | `принято` |
+| С-01, С-02, С-03 | Rear wall, through the ХДФ | Corner brackets | 2 each | `принято` |
+| Б-02 | Floor and ceiling | Corner brackets on the inside | 2 + 2 | `принято` |
+| Б-02 | Rear wall | Corner brackets on the inside | 3 | `принято`: this panel takes the impact of the doors |
+| ХДФ | Rear wall | Mounting adhesive, before the verticals go up | – | `принято` |
+| Верхняя направляющая | Concrete ceiling | Screws and dowels, packed level | per maker | `уточнить у поставщика` |
+| Нижняя направляющая | Floor | Double-sided tape | – | Aristo recommendation, PDF p. 25 |
+
+Brackets: 3 × 6 + 4 + 3 = 25.
+
+**Height chain of a vertical:** 5 pads + 2450 panel + 5 gap = 2460. `принято`: 5 below keeps the board off a wet floor and takes up its slope; 5 above lets the panel stand up. The gap above Б-02 is visible, so it is closed with sealant or a cover strip.
+
+Before drilling concrete, check for hidden wiring and pipes. If the floor is heated, don't drill it: brackets are glued instead, and the ceiling and wall brackets carry the fixing.
+
+---
+
+## 7. Allowed loads
+
+Evenly spread. These figures go on the drawings.
+
+| Place | Allowed load | Sag when new | Limit | After years of constant full load |
+|---|---|---|---|---|
+| Sections 1 and 2, shelves 1 to 3 | 25 kg each | 0.4 | 1.73 | about 1.3 |
+| Sections 1 and 2, shelves 4 and 5 | 15 kg each | 2.6 | 3.55 | **about 8** |
+| Sections 1 and 2, mezzanine | 15 kg each | 2.6 | 3.55 | **about 8** |
+| Sections 3 and 4, shelves | 10 kg each | 1.4 | 2.75 | about 5 |
+| Sections 3 and 4, mezzanine | 10 kg boxes + 10 kg on the rod | 2.3 | 2.75 | about 7 |
+
+- **Limit:** ГОСТ 16371-2014, table 3 (5.2.30): at most 5.0 mm per metre for loose shelves, under the design load of ГОСТ 19882. ГОСТ 19882 itself was not read, so these ratings are engineering values, not a certificate.
+- **Calculation:** thin plate, own weight included (700 kg/m³, `принято`), E = 1600 MPa. That modulus is the minimum for type Р2 boards over 13 and up to 20 mm: [ГОСТ 10632-2014, 4.4.2 and table 4](https://sveza.ru/upload/iblock/7a1/1hy6v8sebwrhl9v7p9qg5ynghp53m3by.pdf). The board must therefore be type Р2.
+- **Long-term column:** the new value × 3.25, from a creep factor of 2.25 for structural chipboard types P4 and P5 in dry rooms ([EN 1995-1-1, table 3.2](https://www.phd.eng.br/wp-content/uploads/2015/12/en.1995.1.1.2004.pdf)). Applying it to furniture board is an extrapolation (`принято`). Real use, with shelves partly empty, gives less.
+- **Upper shelves 4 and 5 and the left mezzanine** stay within 3.55 for good only at about 4 kg of constant load. Section 10, item 1 offers a fix.
+- **Rod:** 10 kg is the most the shelf should carry. Sellers list 300 mm pull-out rods at anywhere from 3 to 20 kg, so the lower of the two values applies. With the rod pulled out and fully loaded, the front edge may dip by about 3.7 for that moment.
+
+---
+
+## 8. What each main decision came from
+
+| Decision | Source |
+|---|---|
+| Four doors | You, round 1 |
+| Left боковина, 710 / 710 / 550 / 550 | You, round 1 |
+| 1100 clear hanging in both sections | You, round 1, and the sketch |
+| 450 including doors | You, round 1 |
+| Rear rib under the undivided shelves | You, round 2 |
+| Rib also under the mezzanine in sections 3 and 4 | `рассчитано`: without it, 3.3 of sag against a limit of 2.75 |
+| 3 mm ХДФ back, fixed to the wall first | You, round 2 |
+| Hand drilling, конфирматы and полкодержатели | You, round 2 |
+| Board doors, two rails | You, rounds 2 and 3 |
+| Clean outer face of Б-02 | You, round 3 |
+| Heavy items on the left, centre support under shelves 1 to 3 | You, rounds 3 and 4 |
+| White inside, décor outside | You, round 4 |
+| Five shelves on the left | Sketch: five bold lines, and the replacement line drawn about 280 above the floor on the printed page |
+| Wardrobe tight to the left wall | You, round 3. The separate vertical line on the sketch is taken to be the wall |
+
+---
+
+## 9. Site-measurement sheet
+
+Tools: laser level, tape, 2 m straightedge, square, detector for wiring. Remove skirting first where the wardrobe will stand.
+
+Measured by: ____________  Date: ____________
+
+### 9.1 Floor and ceiling
+
+Set the laser horizontal at about 1 m. At each point measure down to the floor (**a**) and up to the ceiling (**b**).
+
+| X from the left wall | a, 30 from rear wall | b, 30 from rear wall | a, 410 from rear wall | b, 410 from rear wall |
+|---|---|---|---|---|
+| 8 | | | | |
+| 734 | | | | |
+| 1460 | | | | |
+| 2026 | | | | |
+| 2592 | | | | |
+
+| Rule | Nominal | Affects |
+|---|---|---|
+| Vertical length = smallest a + smallest b − 10 | 2450 | Б-01, Б-02, С-01 to С-03, all ХДФ |
+| Mezzanine clear height = smallest a + smallest b − 1976 | 484 | No panel; note it on the drawing |
+| Door height = smallest (a + b) at 410 − 45 | 2415 | Doors, only after assembly |
+| Pads under each vertical = 5 + (its a − smallest a) | 5 | Pads only |
+| Shelf heights and drilling | unchanged | – |
+| Difference between largest and smallest a, or b, over 15 | – | Stop and ask the designer |
+
+### 9.2 Width
+
+Measure from the left wall to the first obstacle on the right (wall corner, door frame, open entrance door).
+
+| Height | 30 from rear wall | 450 from rear wall |
+|---|---|---|
+| 100 | | |
+| 1200 | | |
+| 2400 | | |
+
+| Rule | Affects |
+|---|---|
+| Smallest value 2605 or more: width stays 2600 | Nothing |
+| Smaller: new width W = smallest value − 5, and left shelf length L = (W − 80 − 1100) / 2 | П-01, П-02, П-03 = L; Ц-01 = L − 10; З-01 = L + 6; З-02 = L + 14; each half beside the centre support = (L − 16) / 2 |
+| L comes out under 650 | Stop and ask the designer |
+
+Check with nominal values: (2600 − 80 − 1100) / 2 = 710.
+
+### 9.3 Left wall and rear wall
+
+| What | Where | Result |
+|---|---|---|
+| Left wall: gap to a plumb laser line | Heights 100, 1200, 2400; at 30 and 420 from the rear wall | |
+| Rear wall: gap to a laser line parallel to it | X = 8, 734, 1460, 2026, 2592; heights 100, 1200, 2400 | |
+| Corner between left and rear wall | Square, 450 along each side | |
+
+| Rule | Affects |
+|---|---|
+| Left wall out of plumb by up to 10: Б-01 stands plumb against the highest point, packers behind, gap covered | No panel |
+| Left wall out by more than 10 | Stop and ask the designer: a filler strip is needed and the width chain changes |
+| Rear wall: depth of Б-01 = 450 + r at X = 8; depth of Б-02 = 450 + r at X = 2592. Here r is how far the wall falls back there from its most protruding point. Trim to the wall on site | Б-01, Б-02 |
+| Rear wall uneven by more than 15 | Stop and ask the designer |
+
+### 9.4 Boards on delivery
+
+| What | Rule | Affects |
+|---|---|---|
+| Actual thickness of white ЛДСП and of décor ЛДСП | 15.7 to 16.3: no change. Otherwise L = (2600 − sum of the five verticals − 1100) / 2 | П-01, П-02, П-03, Ц-01, З-01, З-02 |
+| Example: the décor exists only in 18 | L = (2600 − 4 × 16 − 18 − 1100) / 2 = 709 | Same |
+
+### 9.5 Write down as well
+
+| Question | Answer | Why it matters |
+|---|---|---|
+| Rear wall material (concrete, block, brick, plasterboard) | | Dowel type |
+| Ceiling: bare slab, stretch or plasterboard; hollow slab or solid | | Top track and brackets need concrete |
+| Wiring, pipes, sockets or switches behind or above the wardrobe | | Drilling, cut-outs in the ХДФ |
+| Floor covering, and is the floor heated | | Whether brackets may be screwed down |
+| Skirting and cornice: height, thickness, can they be removed | | Must be removed, or the panels notched |
+| Free floor of 2450 to raise a panel; route from the lift | | Delivery and assembly |
+| Passage left in front of the wardrobe | | Pulling out the rods |
+
+---
+
+## 10. Open questions
+
+None of these changes a panel size in section 4, except where section 9 gives the rule for it.
+
+| No. | Question | Who answers | What it blocks | Default until answered |
+|---|---|---|---|---|
+| 1 | Add a 60 mm strip under the front edge of the six undivided left shelves? At 15 kg it cuts sag from 2.6 to 0.8 when new, and from about 8 to 2.6 long-term. It lowers the front opening below each shelf by 60. | You | Adds 6 parts; no other size changes | No strip |
+| 2 | Board brand and décor codes, 16 and 10 mm | You and the client | Ordering boards; check thickness by 9.4 | – |
+| 3 | Полкодержатель model: distance from hole axis to shelf underside, drilling depth | Workshop | Drilling Б-01, С-01, С-02. Not cutting | – |
+| 4 | Pull-out rod: article, load rating, hole spacing. Closed length must be 331 or less | Supplier | Marking П-04, load label | Rating: the lower of 10 kg and the maker's |
+| 5 | Dowels and screws for concrete and for the rear wall: type, depth, load | Supplier, after 9.5 | Fixing on site | `уточнить у поставщика` |
+| 6 | Is the 2024 Aristo catalogue still current? A dealer site mentions a revision dated 08.12.2026 | Supplier | Ordering doors | Formulas in section 5 |
+| 7 | Offset of the bottom track from the top track; height adjustment of the rollers | Supplier | Installing doors | `уточнить у поставщика` |
+| 8 | Does the rest of the Stage 1 document (variants A and B) contradict four board doors? The caption on page 5 says both variants share the same filling, so they probably differ in the doors | You | Ordering doors. Not cutting | Doors as in section 5 |
