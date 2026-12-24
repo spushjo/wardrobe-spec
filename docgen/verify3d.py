@@ -6,7 +6,7 @@
     python docgen/verify3d.py --only model,phone  some of the jobs
     python docgen/verify3d.py --no-docx           in a copy of the project whose instruction was not built again
 
-Expected values come from model/build.py, check.py and the finished «Инструкция по сборке.docx», not from model3d.py.
+Expected values come from model/build.py, check.py, prices.json and the two finished Word documents, not from model3d.py.
 Geometry is read back from the triangles of the 3D scene, texts from the page itself. Taps, drags and pinches go through
 the browser's own touch input (docgen/verify3d.cjs).
 """
@@ -70,7 +70,7 @@ def geometry(R, m, d):
             hit = [h for h in f["hosts"] if h in d["discs"] and any(near(f["at"], q, 0.3) for q in d["discs"][h])]
             c.ok(hit, f"{f['kind']} at {f['at']}: no hole in {f['hosts']}")
         got, want = Counter(f["kind"] for f in d["fast"]), m.hw
-        for k, n in (("конфирмат", "Конфирмат 7×50"), ("полкодержатель", "Полкодержатель Ø5"), ("уголок для полок", "Уголок для полок и опор"), ("уголок к стене", "Уголок к полу, потолку и задней стене"), ("cap", "Заглушка белая для конфирмата"), ("capb", "Заглушка для дюбеля Б-01")):
+        for k, n in (("конфирмат", "Конфирмат 7×50"), ("полкодержатель", "Полкодержатель Ø5"), ("уголок для полок", "Уголок для полок и опор"), ("уголок к стене", "Уголок к полу, потолку и задней стене"), ("cap", "Заглушка белая для конфирмата"), ("capb", "Заглушка для дюбеля Б-01"), ("stop", "Стопор нижний"), ("stopu", "Стопор верхний"), ("clip", "Зажим для шлегеля")):
             c.eq(n, got[k], want[n])
     with Cmp(R, "Dimensions on the picture are sizes of the model") as c:
         c.eq("overall size in the heading", verify.nums(d["order"]), [float(P[k]) for k in ("W", "H", "D")])
@@ -96,6 +96,39 @@ def cards(R, m, d):
                 on = {re.match(r"(.+?) — ", e)[1]: verify.nums(e.split(" — ")[1])[0] for e in k["edges"] if e.endswith("мм")}
                 c.eq(f"{no} edging", on, {a: float(v) for a, v in q["edges"].items() if v})
             c.ok(k["fix"], f"{no}: nothing is said about fasteners")
+
+
+def prices(R, m, d, doc):
+    """Products, links and prices of the page against prices.json; how many to buy is counted by verify.needs(), not by estimate.py."""
+    items, need, rub = m.shop["items"], verify.needs(m, doc), verify.rub
+    line = lambda x: [x["name"], x["url"], f"{rub(x['price'])} ₽ / {x['unit']} · {m.shop['suppliers'][x['supplier']]['name']}" + ("" if x["art"] == "—" else f", арт. {x['art']}")]
+    cost = {x["id"]: round(need[x["id"]][1] * x["price"], 2) for x in items}
+    with Cmp(R, "Prices: products, links, quantities, sums") as c:
+        c.eq("total on the button", d["costs"]["button"], f"Смета материалов: {rub(sum(cost.values()))} ₽")
+        c.eq("total on the page", d["costs"]["total"], f"{rub(sum(cost.values()))} ₽")
+        c.eq("sums by stage", d["costs"]["stages"], [f"{s}: {rub(sum(cost[x['id']] for x in items if x['stage'] == k))} ₽" for s, k in zip([h.rsplit(":", 1)[0] for h in d["costs"]["stages"]], ("корпус", "объект", "двери"))])
+        got = {r["id"]: r for r in d["costs"]["rows"]}
+        c.eq("products", sorted(got), sorted(x["id"] for x in items))
+        for x in items:
+            r = got.get(x["id"], {"buy": None, "em": "0: 0"})
+            c.eq(f"{x['name']}: name, link, price, shop", r["buy"], line(x))
+            c.eq(f"{x['name']}: how many, sum", [verify.nums(r["em"].split(":")[0])[0], r["em"].split(": ")[1]], [need[x["id"]][1], f"{rub(cost[x['id']])} ₽"])
+        for no, q in m.parts.items():
+            kind, colour = q["material"].split()[0], "декор" if "декор" in q["material"].split(",")[0] else "белая"
+            keys = {f"bar:{no}", f"sheet:{kind} {q['T']:g}" + ("" if kind == "ХДФ" else f" {colour}")}
+            keys |= {f"edge:{v:g}:" + ("декор" if colour == "декор" or (no == "Б-01" and e == "перед") else "белая") for e, v in q["edges"].items() if v}
+            want = [line(x) for x in items if keys & set(x["need"])]
+            c.ok(want, f"{no}: no product in prices.json")
+            c.eq(f"{no}: products on its card", d["cards"][no]["buy"], want)
+        c.eq("Ш-01: products on its card", d["cards"]["Ш-01"]["buy"], [line(x) for x in items if "hw:Штанга выдвижная торцевая 300" in x["need"]])
+        t = doc.tables("№", "Деталь", "Шт.", "За штуку, ₽")[0]
+        each = {q[0]: q[3] for r in t[1:] for q in (r[:5], r[5:]) if q[1] and q[0] != "—"}
+        for no in m.parts:
+            c.eq(f"{no}: price of one piece, as in the specification", verify.val(d["cards"][no]["cost"].split(" ₽")[0]), verify.val(each[no]))
+        for name, n, buy in d["hardware"]:
+            c.eq(f"{name}: quantity", verify.nums(n)[0], m.hw[name])
+            c.eq(f"{name}: products", buy, [line(x) for x in items if f"hw:{name}" in x["need"]])
+        c.ok(len(d["hardware"]) >= 13, f"only {len(d['hardware'])} fasteners are listed")
 
 
 def texts(R, m, d, doc):
@@ -168,6 +201,7 @@ def main():
         cards(R, m, d)
         if "--no-docx" not in sys.argv:
             texts(R, m, d, verify.Doc(ROOT / "out" / "Инструкция по сборке.docx"))
+            prices(R, m, d, verify.Doc(ROOT / "out" / "Производственная спецификация.docx"))
         progress(R, m, d)
     if len(got.get("desktop", {}).get("data", {}).get("open", [])) == 4:
         opening(R, m, got["desktop"]["data"])

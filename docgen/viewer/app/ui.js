@@ -54,7 +54,7 @@ const UI = (() => {
     const f = row[(i + row.length) % row.length], k = row.indexOf(f), no = q => items.get(q)?.no || q, h = f.hosts.map(no);
     S.focus = f.i; S.sel = null; S.t = S.plan ? S.plan.end : 0;
     const text = { 'конфирмат': () => `через ${h[0]} в ${h[1]}`, 'полкодержатель': () => `в ${h[0]}, под ${no(f.shelf)}`, 'уголок для полок': () => `${h[0]} и ${h[1]}`, 'уголок к стене': () => `${h[0]} и ${f.to}`, 'саморез': () => `в ${h[0]}`,
-      'дюбель': () => `${h[0]}: ${f.to}`, 'дюбель Б-01': () => `через ${h[0]}: ${f.to}`, cap: () => `на ${h[0]}`, capb: () => `на ${h[0]}`, rodscr: () => `${h[0]} к ${h[1]}`, stop: () => 'в дорожке Н-02' }[f.kind]();
+      'дюбель': () => `${h[0]}: ${f.to}`, 'дюбель Б-01': () => `через ${h[0]}: ${f.to}`, cap: () => `на ${h[0]}`, capb: () => `на ${h[0]}`, rodscr: () => `${h[0]} к ${h[1]}`, stop: () => 'в дорожке Н-02', stopu: () => 'в канале Н-01', clip: () => `на ${h[0]}, дверь ${items.get(f.hosts[0]).door + 1}` }[f.kind]();
     capBox.replaceChildren(el('p', {}, el('b', {}, cap1(D.names[f.kind])), text),
       el('div', { class: 'row' }, el('button', { 'aria-label': 'Предыдущий', onclick: () => showFast(k - 1) }, icon(I.left)), el('span', { style: 'align-self:center;white-space:nowrap' }, `${k + 1} из ${row.length}`),
         el('button', { 'aria-label': 'Следующий', onclick: () => showFast(k + 1) }, icon(I.right)), el('button', { onclick: () => clearFocus(true) }, 'Закрыть')));
@@ -131,7 +131,7 @@ const UI = (() => {
     for (const b of document.querySelectorAll('#views [data-view]')) b.setAttribute('aria-pressed', b.dataset.view === viewName);
     const was = panel.scrollTop, same = panel.dataset.page === page + S.mode + S.step + S.sel;
     bar.replaceChildren(); live = null;
-    panel.replaceChildren(...{ main: () => S.mode === 'step' ? stepPanel() : viewPanel(), part: partPanel, find: findPanel, steps: stepsPanel, draft: draftPanel }[page]());
+    panel.replaceChildren(...{ main: () => S.mode === 'step' ? stepPanel() : viewPanel(), part: partPanel, find: findPanel, steps: stepsPanel, draft: draftPanel, costs: costsPanel }[page]());
     panel.dataset.page = page + S.mode + S.step + S.sel;
     panel.scrollTop = same ? was : 0;
     if (S.mode === 'step') { mark(S.step); ticks(); }
@@ -153,6 +153,7 @@ const UI = (() => {
       el('div', { class: 'row two' }, el('button', { class: 'btn', onclick: closeDoors }, 'Закрыть двери'), el('button', { class: 'btn', id: 'nodoors', 'aria-pressed': S.doorsOn < 0.5, onclick: () => setDoors(S.doorsOn < 0.5) }, 'Без дверей'),
         rods),
       el('label', { class: 'slide' }, 'Разнести детали', range),
+      el('button', { class: 'btn', id: 'costs', style: 'width:100%;margin-top:8px', onclick: () => { page = 'costs'; render(); } }, `Смета материалов: ${D.shop.total} ₽`),
       D.about.status ? el('div', { class: 'box stop' }, el('b', {}, 'Черновые размеры. '), D.about.status) : null,
       el('p', { class: 'sub', style: 'margin-top:14px' }, `Изделие ${D.about.product}. ${D.about.issue}`)].filter(Boolean);
   }
@@ -236,6 +237,18 @@ const UI = (() => {
 
   function draftPanel() { return [head('Черновые размеры'), el('p', { style: 'margin-top:10px' }, D.about.status)]; }
 
+  // ---------------------------------------------------------------- prices: the lines of «Смета»
+  const buy = id => { const g = D.shop.goods[id]; return [el('a', { href: g.url, target: '_blank', rel: 'noopener noreferrer' }, g.name), el('small', {}, `${g.price} ₽ / ${g.unit} · ${g.shop}${g.art === '—' ? '' : `, арт. ${g.art}`}`)]; };
+  const goods = ids => el('ul', { class: 'goods' }, ids.map(id => el('li', { 'data-good': id }, buy(id))));
+  function costsPanel() {
+    return [head('Смета материалов'), el('p', { class: 'big', id: 'total' }, `${D.shop.total} ₽`),
+      el('p', { class: 'sub' }, `Цены с карточек товаров на ${D.shop.date}, Челябинск. Без работ и доставки. Ссылки открываются только с интернетом.`),
+      ...D.shop.stages.flatMap(([name, sum, ids]) => [el('h3', {}, `${name}: ${sum} ₽`), el('ul', { class: 'goods' }, ids.map(id => {
+        const g = D.shop.goods[id], more = [g.instead && `вместо ${g.instead}`, g.note].filter(Boolean).join('; ');
+        return el('li', { 'data-good': id }, buy(id), el('em', {}, `${g.buy}: ${g.sum} ₽`), more ? el('small', {}, cap1(more)) : null);
+      }))])];
+  }
+
   function partPanel() {
     const it = items.get(S.sel), q = D.parts[it.no], list = pieces(it.no), k = list.indexOf(it);
     const size = q.W ? `${fmt(q.L)} × ${fmt(q.W)} × ${fmt(q.T)}` : fmt(q.L);
@@ -249,6 +262,8 @@ const UI = (() => {
     if (it.fast.length) add('Крепёж', el('ul', { id: 'fixings' }, it.fast.map(([n, c, w]) => el('li', {}, `${n}, ${c} шт.`, w ? `: ${w}` : ''))));
     else add('Крепёж', el('span', { id: 'fixings' }, it.kind === 'door' ? 'дверь приходит собранной' : it.kind === 'back' ? 'монтажный клей' : 'нет'));
     add('Материал', q.material + (q.decor ? '. Код декора ещё не выбран, рисунок условный' : '') + (it.kind === 'door' && it.no !== 'Д-01' || it.kind === 'rod' || it.kind === 'track' ? '. Форма профиля условная' : ''));
+    add('Цена', el('b', { id: 'cost' }, `${q.cost} ₽ за штуку`), it.kind === 'rod' ? '' : ', материал вместе с обрезками');
+    add('Купить', goods(q.goods));
     if (q.kg) add('Вес', `до ${q.kg} кг` + (D.inst.some(i => i.of === it.id) ? ' вместе с рёбрами' : ''));
     if (it.kind === 'door') add('Дверь', `до ${D.doors.kg} кг`);
     add('Надпись', `${D.about.product} / ${it.no}, ${q.mark}`);
@@ -278,7 +293,7 @@ const UI = (() => {
       box.replaceChildren(...[
         parts.length ? el('ul', { class: 'list', id: 'found' }, parts.map(q => el('li', {}, el('button', { onclick: () => pickNo(q.no, true) }, el('b', {}, q.no), el('span', {}, q.name, el('small', {}, q.W ? `${fmt(q.L)} × ${fmt(q.W)} × ${fmt(q.T)}` : fmt(q.L))), el('em', {}, `${q.qty} шт.`))))) : null,
         hw.length ? el('h3', {}, 'Крепёж') : null,
-        hw.length ? el('ul', { class: 'list fix' }, hw.map(h => el('li', {}, el('button', { onclick: () => showKind(h) }, el('span', {}, h.name, el('small', {}, `шаги ${h.steps.join(', ')}`)), el('em', {}, `${h.qty} шт.`))))) : null,
+        hw.length ? el('ul', { class: 'list fix' }, hw.map(h => el('li', {}, el('button', { onclick: () => showKind(h) }, el('span', {}, h.name, el('small', {}, `шаги ${h.steps.join(', ')}`)), el('em', {}, `${h.qty} шт.`)), goods(h.goods)))) : null,
         parts.length || hw.length ? null : el('p', { class: 'sub' }, `Детали «${query}» в этом шкафу нет. Номер — буква и две цифры, например П-01.`)].filter(Boolean));
     };
     const input = el('input', { type: 'search', placeholder: 'Номер детали, например П-03', 'aria-label': 'Номер детали или название', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: query, oninput: e => { query = e.target.value; fill(); }, onkeydown: e => { if (e.key === 'Enter') { box.querySelector('#found button')?.click(); e.target.blur(); } } });

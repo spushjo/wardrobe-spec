@@ -130,6 +130,11 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 
 .list button > b { font: 800 21px/1 var(--num); } .list small { color: var(--soft); font-size: 14px; display: block; } .list em { font: 700 17px/1 var(--num); white-space: nowrap; }
 .list.steps button { grid-template-columns: 34px 1fr 24px; } .list button[aria-current] { background: #fff3bf; }
 .list.fix button { grid-template-columns: 1fr auto; }
+.goods { list-style: none; padding: 0; } .goods li { padding: 4px 0; line-height: 1.25; } .card .goods li + li { margin-top: 0; }
+.goods a { display: block; padding: 7px 0 3px; color: var(--tape); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.goods small { display: block; color: var(--soft); font-size: 14px; } .goods em { display: block; font: 700 17px/1.3 var(--num); }
+.list .goods { padding: 0 0 8px; } .card .goods li:first-child { padding-top: 0; } .card .goods li:first-child a { padding-top: 0; }
+.big#total { font: 800 34px/1.1 var(--num); margin-top: 10px; }
 
 /* over the picture */
 #cap { position: fixed; left: calc(var(--side) + 8px); right: 78px; top: calc(66px + env(safe-area-inset-top, 0px)); max-width: 460px; background: #fff; border-radius: 10px; padding: 9px 6px 6px 13px; }

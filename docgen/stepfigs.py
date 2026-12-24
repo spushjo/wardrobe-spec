@@ -353,9 +353,10 @@ class Figs:
         c.win = None
         c.text(*o.p(sum(self.pos[uid]) / 2, 62), uid, 9, True, "m", "mid")
         side = lambda dx: x_c + sg * dx
+        dw = f"дюбель {P['br_an_d']}×{P['br_an_L']}"
         an = "l" if sg > 0 else "r"
         c.leader(*o.p(side(2), P["br_hole"]), *((DX + DW - 2 - text_w(f"саморез 3,5×{num(P['scr_L'])}", 8), o.p(0, 38)[1]) if sg > 0 else (DX + 2, o.p(0, 38)[1])), f"саморез 3,5×{num(P['scr_L'])}", 8)
-        c.leader(*o.p(side(P["br_hole"]), -22), *((DX + DW - 2 - text_w("дюбель", 8), o.p(0, -14)[1]) if sg > 0 else (DX + 2, o.p(0, -14)[1])), "дюбель", 8)
+        c.leader(*o.p(side(P["br_hole"]), -22), *((DX + DW - 2 - text_w(dw, 8), o.p(0, -14)[1]) if sg > 0 else (DX + 2, o.p(0, -14)[1])), dw, 8)
         o.dim((x_c - sg * 16, 0), (x_c - sg * 16, P["pad"]), -7 if sg > 0 else 7, pt=8, side=1)
         o.dim((x_c - sg * 16, P["pad"]), (x_c - sg * 16, P["br_hole"]), -10.5 if sg > 0 else 10.5, pt=8, side=-1)
         o.dim((x_c, P["br_leg"] - 25), (side(P["br_hole"]), P["br_leg"] - 25), 17, pt=8, side=1 if sg > 0 else -1)
@@ -417,7 +418,7 @@ class Figs:
         if bracket:
             c.text(*o.p(x + 46, z + 8), no, 9, True, "m", "mid")
             c.leader(*o.p(x + 2, z - P["br_hole"]), DX + 24, o.p(0, z - 34)[1], ["уголок, 2 самореза", f"3,5×{num(P['scr_L'])}"], 8)
-            c.text(DX + 24, o.p(0, z - 53)[1], f"{num(P['br_extra_y'])} от переднего края", 7.5)
+            c.lines(DX + 24, o.p(0, z - 53)[1], [f"{num(P['br_rod_y'])} и {num(P['br_extra_y'])}", "от переднего края"] if no == "П-04" else [f"{num(P['br_extra_y'])} от переднего края"], 7.5)
         else:
             c.text(*o.p(x + 24, z + 8), no, 9, True, "m", "mid")
             c.leader(*o.p(x + 6, z - 3), DX + 27, o.p(0, z - 15)[1], f"полкодержатель Ø{num(P['pin_d'])}", 8)
@@ -555,7 +556,7 @@ class Figs:
             f.note(*heads[0], f.a.pt(2070, P["D"], 0)[0], vv + 9 if k > 1 else vv + 6.5, ["конфирмат, 2 шт."], pt=7.5)
             if k == 3:
                 self.ribs_view(f, uid, "А · рёбра П-04, вид слева")
-                self.left_end(f, s, k, "Б · левый конец: уголок", True)
+                self.left_end(f, s, k, "Б · левый конец: 2 уголка", True)
             elif k == 1:
                 self.left_end(f, s, k, "А · левый конец: уголок", True)
                 self.right_end(f, s, k, "Б · правый конец полки")
@@ -781,8 +782,10 @@ class Figs:
         self.track_top(o)
         ym = b[1][0] + (b[1][1] - b[1][0]) / 4
         for y in (ym,):
-            o._along((0, y, P["H"]), (0, 0, 1), [(0, 4), (44, 4)], WHITE)
-            o.screw((0, y, P["H"] - 1.4), (0, 0, 1), 44, 2.4, 4.6)
+            r, L = P["tr_an_d"] / 2, P["tr_an_L"]
+            o._along((0, y, P["H"]), (0, 0, 1), [(0, r), (P["tr_an_h"], r)], WHITE, 0.13)
+            o._along((0, y, P["H"] - 1.4), (0, 0, 1), [(0, r), (L, r)], LIGHT)
+            o.screw((0, y, P["H"] - 1.4), (0, 0, 1), L, r * 0.6, 5)
         o.dim((b[1][0], b[2][0]), (b[1][1], b[2][0]), 5, pt=8)
         o.dim((b[1][0], b[2][0]), (b[1][0], b[2][1]), -3.5, pt=8)
         c.win = o.win
@@ -807,7 +810,7 @@ class Figs:
         c.dim(sx, sy + 3, sx + pts[0] / k, sy + 3, 5, k, pt=8, side=1)
         c.dim(sx + pts[1] / k, sy + 3, sx + pts[2] / k, sy + 3, 5, k, pt=8, d=0, pre="≈ ")
         c.dim(sx, sy, sx + P["L_open"] / k, sy, -2, k, pt=8)
-        c.lines(DX + 3, sy + 17, [f"{len(pts)} точек, шаг не более {num(P['track_step'])};", "поочерёдно в двух каналах"], 7.5)
+        c.lines(DX + 3, sy + 17, [f"{len(pts)} точек, шаг не более {num(P['track_step'])};", "поочерёдно в двух каналах.", "До крепления — по одному верхнему", "стопору в каждый канал"], 7.5)
         return c
 
     def bottom_track(self, done):
@@ -828,7 +831,7 @@ class Figs:
         y, h = 1 + (FH - 2) / 2 + 1.5, (FH - 2) / 2 - 1.5
         c.rect(DX, y, DW, h, WHITE, BLACK, 0.3)
         c.line(DX, y + 5, DX + DW, y + 5, 0.18)
-        c.text(DX + 1.5, y + 3.6, "Б · стопоры, вид сверху", 8, True)
+        c.text(DX + 1.5, y + 3.6, "Б · нижние стопоры, сверху", 8, True)
         c.text(DX + DW - 1.5, y + 3.6, "схема", 7.5, anchor="r")
         sx, sy, w = DX + 6, y + 18, DW - 12
         for q in (0, 7):
@@ -841,7 +844,7 @@ class Figs:
         c.arrow(sx + w + 5, sy + 9.3, sx + w - 3.6, sy + 9.3, 0.45, 2.6)
         c.text(sx, sy - 2, "дальняя дорожка", 7.5)
         c.text(sx, sy + 15, "ближняя дорожка", 7.5)
-        c.lines(DX + 3, sy + 22, ["по 2 стопора в дорожку заводят", "с торцов до укладки: потом", "к торцам не подойти"], 7.5)
+        c.lines(DX + 3, sy + 22, ["по 2 нижних стопора в дорожку", "заводят с торцов до укладки:", "потом к торцам не подойти"], 7.5)
         return c
 
     def track_by_door(self, done):
@@ -968,7 +971,7 @@ class Figs:
             px = xr - dn - w + 2.2 if top else xr - dn - 2.2
             c.block_arrow(px, y0 + 7.2, px, y0 + 1.9, 2.2)
             c.lines(xr + 5, y1 + 8, ["поднимите ролик,", "дальний от Б-02" if top else "ближний к Б-02"], 8)
-            c.lines(xr + 5, y1 + 20, ["винт по часовой —", "угол двери выше,", "против — ниже"], 8)
+            c.lines(xr + 5, y1 + 20, ["винт — ключ 4 мм:", "полоборота, затем", "проверьте щель"], 8)
             c.text(xr + 3, y0 + 0.6, "Б-02", 7.5)
         return c
 

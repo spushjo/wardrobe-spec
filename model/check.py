@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True
 import build  # noqa: E402
 from plate import Shelf  # noqa: E402
 
-# Numbers printed in SPEC.md, revision 3, typed here on purpose: the model must reproduce them.
+# Numbers printed in SPEC.md, revision 4, typed here on purpose: the model must reproduce them.
 SPEC_PANELS = {  # number: (finished L, W, cut L, W, pieces)
     "Б-01": (2450, 450, 2450, 448, 1), "Б-02": (2450, 450, 2450, 448, 1), "С-01": (2450, 347, 2450, 345, 1),
     "С-02": (2450, 347, 2450, 345, 1), "С-03": (2450, 347, 2450, 345, 1), "П-01": (710, 347, 710, 345, 6),
@@ -30,11 +30,12 @@ SPEC_PANELS = {  # number: (finished L, W, cut L, W, pieces)
 SPEC_LEVELS = {1: [313, 642, 971, 1301, 1631, 1960], 3: [313, 844, 1960]}
 SPEC_CF = {"С-01": [316, 645, 974, 1304, 1634, 1963], "С-02": [316, 645, 974, 1304, 1634, 1963], "С-03": [316, 847, 1963]}
 SPEC_HW = {"Конфирмат 7×50": 102, "Заглушка белая для конфирмата": 72, "Полкодержатель Ø5": 30,
-           "Уголок для полок и опор": 23, "Уголок к полу, потолку и задней стене": 25, "Дюбель с шурупом для Б-01": 6,
-           "Саморез 3,5×16": 71, "Дюбель с шурупом для уголка": 25, "Заглушка для дюбеля Б-01": 6,
-           "Штанга выдвижная торцевая 300": 2, "Саморез для штанги": 8}
+           "Уголок для полок и опор": 24, "Уголок к полу, потолку и задней стене": 25, "Дюбель с шурупом для Б-01": 6,
+           "Саморез 3,5×16": 73, "Дюбель с шурупом для уголка": 25, "Заглушка для дюбеля Б-01": 6,
+           "Штанга выдвижная торцевая 300": 2, "Саморез для штанги": 8, "Комплект роликов на дверь": 4,
+           "Винт сборочный для средней рамки": 16, "Стопор нижний": 4, "Стопор верхний": 2, "Зажим для шлегеля": 16}
 SPEC_LOADS = {"q_p01": 30, "q_p02": 15, "q_p03": 15, "q_p04": 10, "q_p05": 12, "q_rod": 10}
-SPEC_DOOR = {"door_h": 2415, "door_w": 658, "rail_L": 607, "fill_w": 622, "fill_h": 780, "L_open": 2568}
+SPEC_DOOR = {"door_h": 2420, "door_w": 658, "rail_L": 606, "fill_w": 621, "fill_h": 781, "L_open": 2568}
 
 
 class Report:
@@ -312,8 +313,9 @@ def check_joints(R, M, P, holes, screws, sh):
                 both = min(both, (web, uid))
     R.test(near[0] >= P["web_min"], f"Fixings in one panel, {npairs} pairs in 3D: closest two leave {n1(near[0])} of board ({near[1]})")
     R.test(both[0] >= P["web_min"], f"Fixings from both sides of one vertical: closest two leave {n1(both[0])} ({both[1]})")
-    R.add("OPEN", f"The height of the {len(pins)} полкодержатель holes assumes a plain Ø5 pin (axis {P['pin_off']} below the shelf). Don't drill Б-01, С-01, С-02 "
-                  "for pins until the model is chosen", "Полкодержатель model: decides the pin hole height in Б-01, С-01, С-02")
+    R.test(P["pin_head_t"] >= 1 and P["pin_head"] >= 7 and P["pin_depth"] >= P["pin_head_t"] + 7.5 and P["pin_off"] == P["pin_d"] / 2,
+           f"Полкодержатель P101ZN.56 (Ø4.9, collar Ø7 × 1, 7.5 on each side): the collar lies in a pocket Ø{P['pin_head']} × {P['pin_head_t']}, the pin goes {n1(P['pin_head_t'] + 7.5)} "
+           f"deep into a hole of {P['pin_depth']}, the shelf lies on it {P['pin_off']} above the axis")
     return paired, unused, pins, sup
 
 
@@ -561,16 +563,16 @@ def check_doors(R, M, P):
     over = [i["box"][2][1] - i["box"][2][0] for i in M["inst"] if i["no"][0] == "Ц" and i["place"].startswith("strip:П-04") and i["box"][2][0] >= P["z_mezz"]]
     R.add("INFO", f"Mezzanine, height at the front under the track: {n1(front)}" + (f"; sections 3 and 4 over the strip: {n1(front - max(over))}" if over else ""))
 
-    R.head("7. Door limits (Aristo СТАНДАРТ 2024, PDF p. 19)")
+    R.head("7. Door limits (TANDEM «Стандарт» 2026, PDF p. 7; weight: the roller set of the estimate)")
     h, w = P["door_h"], P["door_w"]
     kg = P["fill_h"] * P["fill_w"] * P["t_door"] * 3 * P["rho_max"] / 1e9 + (2 * h + 4 * P["rail_L"]) / 1000 * P["prof_kg_m"]
     R.test(h <= P["lim_h"], f"Height {n1(h)}, at most {P['lim_h']}")
     R.test(P["lim_w"][0] <= w <= P["lim_w"][1], f"Width {n1(w)}, {P['lim_w'][0]} to {P['lim_w'][1]}")
     R.test(kg <= P["lim_kg"], f"Weight about {n1(kg)} kg on the high side (board at {P['rho_max']} kg/m³, frame {P['prof_kg_m']} kg/m), at most {P['lim_kg']}")
-    R.test(h / w <= P["lim_ratio"], f"Height to width {n1(h / w, 2)}, at most {P['lim_ratio']}; the maker advises {P['adv_ratio']}, so the doors are slim but allowed")
+    R.test(h / w <= P["lim_ratio"], f"Height to width {n1(h / w, 2)}, at most {P['lim_ratio']} (kept from the Aristo catalogue, where {P['adv_ratio']} is advised; TANDEM gives no such limit): the doors are slim but allowed")
     c = M["tracks"]["top"][1]
     R.test(c[0] >= M["yf"], f"Tracks fit the door zone: {n1(P['track_top_d'])} deep, {n1(c[0] - M['yf'])} clear behind, {n1(P['D'] - c[1])} in front")
-    R.add("OPEN", "Doors are ordered from the opening measured after the body stands", "Door opening, measured after the body stands; current Aristo catalogue; bottom track offset")
+    R.add("OPEN", "Doors are ordered from the opening measured after the body stands", "Door opening, measured after the body stands; bottom track offset; fit of the stoppers and of the extra assembly screws")
     return kg
 
 
@@ -591,7 +593,7 @@ def check_rod(R, M, P):
                                    f"jackets and shirts need {P['garment_L']}. Long coats do not fit")
     kg = P["g_rod"] * 10 * 0.3 / P["g"]
     R.test(P["q_rod"] >= kg, f"Rod load {P['q_rod']} kg; ГОСТ 19882-91 asks {P['g_rod']} даН/m, {n1(kg)} kg for 300 mm")
-    R.add("OPEN", "Rod model: dealers list 300 mm rods at 3 to 20 kg and 50 to 90 high. Needed: 10 kg, closed length 302 or less, maker's hole pattern",
+    R.add("OPEN", "Rod model: dealers list 300 mm rods at 3 to 20 kg and 50 to 90 high. Needed: 10 kg, closed length 302 or less, maker's hole pattern. The rod of the estimate (SKM 1779) is sold without a rating or a drawing",
           "Rod model: load rating, closed length, hole pattern")
 
 
@@ -615,8 +617,12 @@ def check_stability(R, M, P, cases, door_kg):
     zr = P["fix_rear_h"][1]
     T = (P["pull"] * P["pull_z"] + 1000 * tip / 2) / zr
     dem = T * P["pry"]
-    R.test(dem <= P["an_N"], f"One стойка pulled forward with {P['pull']} N at {P['pull_z']}: its top rear bracket holds {n1(T, 0)} N, ×{P['pry']} prying = {n1(dem, 0)} N; "
-                             f"SXR 8 in concrete allows {P['an_N']} N")
+    R.test(dem <= P["br_an_N"], f"One стойка pulled forward with {P['pull']} N at {P['pull_z']}: its top rear bracket holds {n1(T, 0)} N, ×{P['pry']} prying = {n1(dem, 0)} N; "
+                             f"the bracket dowel in concrete allows {P['br_an_N']} N")
+    pk = P["br_an_scr_L"] - P["br_an_L"] - P["br_t"] - 5
+    R.test(P["br_an_h"] >= max(45, P["br_an_scr_L"] - P["br_t"]), f"Hole for the bracket dowel {P['br_an_h']} deep: the maker asks for 45, the screw without a packer reaches {n1(P['br_an_scr_L'] - P['br_t'])}")
+    R.test(pk >= 0, f"Bracket dowel {P['br_an_d']}×{P['br_an_L']} with a screw {P['br_an_scr_d']}×{P['br_an_scr_L']}: long enough with packers up to {n1(pk)}; thicker ones, up to {P['br_pack_max']}, need a screw of "
+                    f"{ceil((P['br_an_L'] + P['br_t'] + 5 + P['br_pack_max']) / 10) * 10}")
     fh = 65 * P["scr_d"] ** -0.7 * (P["scr_L"] - P["br_t"]) ** 0.1
     Rk = 0.4 * fh * P["scr_d"] * (P["scr_L"] - P["br_t"])                      # EN 1995-1-1, (8.22) and (8.9a)
     shear, long_ = Rk * P["k_short"] / P["gam_M"], Rk * P["k_perm"] / P["gam_M"]
@@ -637,6 +643,7 @@ def check_stability(R, M, P, cases, door_kg):
     up = max(0.0, (rod * P["dyn"] * (ahead + p1) - own * (mid - p1)) / (ye - p1) / 2)
     R.test(up * P["gam_F"] <= pull, f"П-04 in section 3 rests on pins at the left: the rod would lift its rear with {n1(up * P['gam_F'], 0)} N; the extra bracket holds "
                                     f"{n1(pull, 0)} N. Without that bracket the shelf tips off its pins")
+    check_pins(R, M, P, cases, ahead, shear, long_)
     E = 0.5 * door_kg * P["door_v"] ** 2
     F = E / (P["door_stop"] / 1000)
     n = sum(b["host1"] == "Б-02" for b in M["brackets"])
@@ -647,10 +654,35 @@ def check_stability(R, M, P, cases, door_kg):
     left = (3 * P["q_p01"] + 2 * P["q_p02"] + P["q_p03"]) * g / 2 / (len(P["an_h"]) * len(P["an_y"]))
     R.test(left <= P["an_V"], f"If a pad under Б-01 settles, its 6 dowels carry section 1: {n1(left, 0)} N each, allowed {P['an_V']}")
     sp = min(abs(P["an_y"][1] - P["an_y"][0]), P["an_y"][0], abs(P["fix_floor_y"][1] - P["fix_floor_y"][0]))
-    R.test(sp >= P["an_edge_min"], f"Dowels at least {n1(sp)} apart and from the corner; SXR 8 needs {P['an_edge_min']}")
+    R.test(sp >= P["an_edge_min"], f"Dowels at least {n1(sp)} apart and from the corner; DuoXpand 8 needs {P['an_edge_min']}")
     R.add("OPEN", f"The dowel values hold in solid concrete at least {P['an_wall_min']} thick. The left partition and the ceiling slab (hollow or solid) must be checked. "
-                  f"The rear wall needs {n1(dem, 0)} N per dowel: solid brick gives {P['an_N_brick']}, perforated brick only {P['an_N_weak']}", f"Left partition at least {P['an_wall_min']} thick; ceiling slab solid or hollow; rear wall material")
+                  f"The rear wall needs {n1(dem, 0)} N per dowel: the bracket dowel gives {P['br_an_N_brick']} in solid brick, no value for hollow brick (there even DuoXpand 8 holds only {P['an_N_weak']})", f"Left partition at least {P['an_wall_min']} thick; ceiling slab solid or hollow; rear wall material")
     R.add("INFO", "ГОСТ 19882-91 exempts furniture fixed to floor, wall or ceiling from the tipping test")
+
+
+def check_pins(R, M, P, cases, ahead, shear, long_):
+    """The maker rates the полкодержатели per pair; every left end on pins must stay inside that, or have brackets for the rest."""
+    g, worst, over = P["g"], (0, ""), []
+    for c in cases:
+        for uid in c["ids"]:
+            if uid.split("/")[1][0] == "4":
+                continue
+            share = 3 / 16 if c["span"] < c["L"] else 1 / 2                    # a middle support takes 5/8 of an even load
+            kg = (c["kg"] + c["rod"] + c["own"]) * share
+            br = sum(b["kind"] == "shelf" and b["host2"] == uid for b in M["brackets"])
+            if kg > P["pin_pair_kg"]:
+                over.append((uid, kg, br))
+            worst = max(worst, (kg, uid)) if kg <= P["pin_pair_kg"] else worst
+    ok = all((kg - P["pin_pair_kg"]) * g * P["gam_F"] <= br * long_ for _, kg, br in over)
+    R.test(ok, f"Полкодержатели are rated {P['pin_pair_kg']} kg a pair: the most on one pair is {n1(worst[0])} kg ({worst[1]})"
+           + "".join(f"; {u} puts {n1(kg)} kg on its left end, {br} brackets take the rest" for u, kg, br in over))
+    c = next(c for c in cases if c["no"] == "П-04")
+    f, r, mid = P["pin_edge"], P["B_shelf"] - P["pin_edge"], P["B_shelf"] / 2
+    at = lambda k: ((c["rod"] * k * (ahead + r)) + (c["kg"] + c["own"]) * (r - mid)) / (r - f) / 2
+    F = at(P["dyn"]) * g * P["gam_F"]
+    front = [b for b in M["brackets"] if b["kind"] == "shelf" and b["host2"].startswith("П-04/3") and M["yf"] - b["c"][1] < mid]
+    R.test(front and F <= shear, f"П-04 in section 3 with the loaded rod out: {n1(at(1))} kg at the front of its left end, more than the {n1(P['pin_pair_kg'] / 2)} of one pin. "
+                                 f"The front bracket holds it alone: jerked and with safety {n1(F, 0)} N, allowed {n1(shear, 0)}")
 
 
 def check_site(R, M, P):
@@ -696,7 +728,8 @@ def check_counts(R, M, P, paired, unused, pins, screws, building, holes):
              "Саморез 3,5×16": len(screws), "Дюбель с шурупом для уголка": len(building),
              "Дюбель с шурупом для Б-01": sum(h["kind"] == "anchor" for h in holes), "Заглушка для дюбеля Б-01": sum(h["kind"] == "anchor" for h in holes),
              "Штанга выдвижная торцевая 300": len(M["rods"]), "Саморез для штанги": sum(len(r["screws"]) for r in M["rods"]),
-             "Комплект роликов на дверь": P["n_doors"], "Стопор": P["n_doors"]}
+             "Комплект роликов на дверь": P["n_doors"],
+             "Винт сборочный для средней рамки": 2 * M["parts"]["Д-05"]["qty"], "Стопор нижний": P["n_doors"], "Стопор верхний": P["n_doors"] - 2, "Зажим для шлегеля": 2 * M["parts"]["Д-02"]["qty"]}
     listed = {h["name"]: h["qty"] for h in M["hardware"]}
     diff = [f"{k}: list {listed.get(k, 0)}, joints {found.get(k, 0)}" for k in {**found, **listed} if listed.get(k, 0) != found.get(k, 0)]
     R.test(not diff, "Hardware list against joints found in the geometry: " + (", ".join(f"{k} {v}" for k, v in found.items() if v and k in SPEC_HW) if not diff
@@ -748,7 +781,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     fix = sys.argv[sys.argv.index("--fix") + 1] if "--fix" in sys.argv else None
     R, M, P, cases = run(fix)
-    print(f"Шкаф-купе {P['W']} × {P['H']} × {P['D']}: " + (f"proposed fix {fix}, {P['_fixes'][fix]['title']}" if fix else "design of SPEC.md, revision 3") + f". Изделие {P['_product']}")
+    print(f"Шкаф-купе {P['W']} × {P['H']} × {P['D']}: " + (f"proposed fix {fix}, {P['_fixes'][fix]['title']}" if fix else "design of SPEC.md, revision 4") + f". Изделие {P['_product']}")
     print("\n".join(R.rows))
     print("\nResult")
     print(f"  {R.count['PASS']} passed, {R.count['FAIL']} failed, {R.count['OPEN']} open")

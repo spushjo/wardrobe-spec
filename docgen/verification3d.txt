@@ -1,14 +1,15 @@
 PASS  One file: nothing is loaded from outside: 17 compared
 PASS  3D: every panel has the place and size of model/parts.json: 78 compared
 PASS  3D: doors, tracks, rods: 12 compared
-PASS  3D: every конфирмат and полкодержатель stands in a drilled hole: 138 compared
+PASS  3D: every конфирмат and полкодержатель stands in a drilled hole: 141 compared
 PASS  Dimensions on the picture are sizes of the model: 55 compared
 PASS  Part cards: number, name, size, edging, fasteners: 120 compared
 PASS  Steps: every word is that of «Инструкция по сборке»: 329 compared
-PASS  Steps: parts and fasteners in the picture match the text: 169 compared
+PASS  Prices: products, links, quantities, sums: 181 compared
+PASS  Steps: parts and fasteners in the picture match the text: 171 compared
 PASS  Doors: every section opens as far as model/check.py says: 8 compared
 PASS  Browser job «model»: 0 compared
-PASS  Browser job «phone»: 28 compared
+PASS  Browser job «phone»: 31 compared
 PASS  Browser job «steps»: 16 compared
 PASS  Browser job «desktop»: 22 compared
 PASS  Browser job «phone1»: 14 compared
@@ -25,4 +26,6 @@ PASS  Browser job «firefox»: 4 compared
 PASS  Console: no errors, no warnings, no messages at all: 15 compared
 NOTE  Firefox printed 33 performance notices («Tex image ... is incurring lazy initialization») while three.js prepares its light texture. Not errors; Chromium and WebKit print nothing
 
-1131 comparisons, 0 differences. Page: 1.09 MB, opens in phone 1353 ms, desktop 1445 ms, webkit 1673 ms, firefox 2066 ms
+Seconds: model 21, phone 31, steps 21, desktop 29, phone1 35, phone2 34, phone3 37, desk1 34, desk2 44, desk3 47, screens 17, speed 24, still 17, webkit 10, firefox 12
+
+1320 comparisons, 0 differences. Page: 1.11 MB, opens in phone 1333 ms, desktop 661 ms, webkit 1318 ms, firefox 2417 ms

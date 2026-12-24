@@ -2,6 +2,7 @@
 
     python docgen/verify.py               compare out/*.docx and *.pdf with model/, write docgen/verification.txt
     python docgen/verify.py --selftest    plant errors in copies of the documents; every one must be found
+    python docgen/verify.py --selftest 1/3   every third of them, to run the parts side by side
 
 Nothing is imported from the scripts that wrote the documents. Expected values come from model/params.json, build.py and check.py.
 Tables and text are read from word/document.xml, drawings from the SVG files inside the .docx: printed numbers, the length
@@ -69,7 +70,7 @@ class Doc:
     def __init__(self, path):
         z = zipfile.ZipFile(path)
         rel = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("word/_rels/document.xml.rels"))}
-        self.figs = []
+        self.figs, self.links = [], []
 
         def text(e):
             out = []
@@ -84,6 +85,10 @@ class Doc:
                     self.figs.append(Svg(z.read("word/" + rel[rid]).decode("utf-8"), title, "word/" + rel[rid]))
                     out.append(f"\x01{len(self.figs) - 1}\x01")
             return "".join(out).replace("\u00a0", " ")
+        for h in ET.fromstring(z.read("word/document.xml")).iter(W + "hyperlink"):
+            rid = next((v for k, v in h.attrib.items() if k.endswith("}id")), None)
+            if rid:
+                self.links.append(("".join(t.text or "" for t in h.iter(W + "t")).replace("\u00a0", " "), rel[rid]))
         self.blocks = []
         for e in ET.fromstring(z.read("word/document.xml")).find(W + "body"):
             if e.tag == W + "p":
@@ -165,6 +170,7 @@ class Model:
         self.D = {k: e["value"] for g in self.raw["documents"].values() if isinstance(g, dict) for k, e in g.items()}
         self.parts = self.M["parts"]
         self.hw = {h["name"]: h["qty"] for h in self.M["hardware"]} if isinstance(self.M["hardware"][0], dict) else {h[0]: h[1] for h in self.M["hardware"]}
+        self.shop = json.loads((ROOT / "model" / "prices.json").read_text(encoding="utf-8"))
         self.body = [n for n, q in self.parts.items() if q["W"] and n != "Д-01"]
         self.door = [n for n in self.parts if n not in self.body]
 
@@ -202,20 +208,21 @@ def workshop(R, m, d):
             c.eq(f"{r[0]} grain", r[9] == "вдоль", q["grain"].startswith("вдоль"))
             c.eq(f"{r[0]} holes", nums(r[10]) or [0], [len(q["holes"])])
             c.eq(f"{r[0]} cut + edge = finished", q["cut_W"] + sum(v for k, v in q["edges"].items() if v == P["e_main"]), q["W"])
-    with Cmp(R, "Doors and tracks: sizes, articles, formulas") as c:
+    with Cmp(R, "Doors and tracks: sizes, bars, formulas") as c:
         t = d.tables("№", "Деталь", "Материал", "Размер")[0]
         c.eq("parts listed", sorted(r[0] for r in t[1:]), sorted(m.door))
         for r in t[1:]:
             q = parts[r[0]]
             c.eq(f"{r[0]} size", nums(r[3]), [q["L"], q["W"], q["T"]] if q["W"] else [q["L"]])
             c.eq(f"{r[0]} quantity", nums(r[4]), [q["qty"]])
-            c.eq(f"{r[0]} article", [r[5]] if r[5] != "—" else [], re.findall(r"AS\d+", q["note"]))
+            bar = next((x["bar"] for x in m.shop["items"] if x["need"] == [f"bar:{r[0]}"]), None)
+            c.eq(f"{r[0]} cut from", nums(r[5]), [bar, (bar + P["kerf"]) // (q["L"] + P["kerf"])] if bar else P["sheet_door"])
         t = d.tables("Размер", "Формула")[0]
         w, h = P["W"] - 2 * P["t_w"], P["H"]
-        dh, dw = h - 45, math.floor((w + 65) / 4)      # constants typed from the Aristo catalogue, not taken from the model
-        for r, want in zip(t[1:], [w, h, w, dh, dw, dw - 51, dw - 36, dh - 57 - 18, (dh - 57 - 18) / 3]):
+        dh, dw = h - 40, math.floor((w + 65) / 4)      # constants typed from the TANDEM catalogue, PDF p. 7, not taken from the model
+        for r, want in zip(t[1:], [w, h, w, dh, dw, dw - 52, dw - 37, dh - 58 - 18, math.floor((dh - 58 - 18) / 3)]):
             c.eq(r[0], nums(r[2]), [want])
-        c.eq("formula constants", [nums(re.sub(r"[А-Я]\w*", "", r[1])) for r in t[4:9]], [[45], [65, 4], [51], [36], [57, 2, 9]])
+        c.eq("formula constants", [nums(re.sub(r"[А-Я]\w*", "", r[1])) for r in t[4:9]], [[40], [65, 4], [52], [37], [58, 2, 9]])
     with Cmp(R, "Edging in metres") as c:
         need = Counter()
         for n, q in parts.items():
@@ -380,35 +387,105 @@ def drilling(R, m, d):
                         c.ok(show(v) in printed, f"{n}: coordinate {show(v)} is not on the drawing")
 
 
+def needs(m, d):
+    """What the wardrobe needs of every product, counted here from the model and the sheet layouts, not taken from estimate.py."""
+    P, D, parts, A = m.P, m.D, m.parts, {k: v["value"] for k, v in m.shop["assumptions"].items()}
+    edge, out = Counter(), {}
+    for n, q in parts.items():
+        for e, v in q["edges"].items():
+            if v:
+                edge[f"{v:g}:" + ("декор" if n == "Б-02" or (n == "Б-01" and e == "перед") else "белая")] += (q["L"] if e in ("перед", "зад", "свободная кромка") else q["W"]) * q["qty"] / 1000
+    listed = d.tables("Материал", "Лист", "Листов")[0][1:]
+    sheets = {k[6:]: int(next(r[2] for r in listed if r[0].replace(",", "").startswith(k[6:]))) for x in m.shop["items"] for k in x["need"] if k.startswith("sheet:")}
+    glue = sum((math.ceil((parts[n]["W"] - 2 * D["glue_edge"]) / D["glue_step"]) + 1) * (parts[n]["L"] - 2 * D["glue_edge"]) for n in parts if n[0] == "З") * math.pi * A["bead"] ** 2 / 4 / 1000
+    calc = {"one": 1, "glue": glue, "pads": A["pads_each"] * 7, "brush": round(2 * P["n_doors"] * P["door_h"] / 1000, 2), "tape": 2 * P["L_open"] / 1000, "track": math.ceil((P["L_open"] - 2 * D["track_end"]) / D["track_step"]) + 1}
+    for x in m.shop["items"]:
+        n, pack = 0, x["pack"]
+        for k in x["need"]:
+            kind, _, w = k.partition(":")
+            n += {"hw": m.hw.get(w), "sheet": sheets.get(w), "edge": round(edge.get(w, 0), 2), "bar": parts[w]["qty"] if kind == "bar" else 0, "calc": calc.get(w)}[kind]
+            if kind == "bar":
+                pack = (x["bar"] + P["kerf"]) // (parts[w]["L"] + P["kerf"])
+            if w == "glue":
+                pack = A["tube"]
+        out[x["id"]] = (n, max(math.ceil(round(n * (1 + D["reserve"] / 100 * x["reserve"]) / pack, 6)), x.get("minimum", 0)))
+    return out
+
+
+def rub(v):
+    s = f"{v:,.2f}".replace(",", " ").replace(".", ",")
+    return s[:-3] if s.endswith(",00") else s
+
+
+def flat(s):
+    return re.sub(r"\s+", " ", s)
+
+
 def orders(R, m, d):
-    hw, k = m.hw, 1 + m.D["reserve"] / 100
-    with Cmp(R, "Order lists: hardware, boards, door system") as c:
-        t = d.tables("Позиция", "По модели", "Заказать")[0]
-        names = {"Заглушка для конфирмата, белая": "Заглушка белая для конфирмата", "Выдвижная торцевая штанга 300": "Штанга выдвижная торцевая 300"}
-        left = set(hw) - {"Комплект роликов на дверь", "Стопор"}
-        for r in t[1:]:
-            n = names.get(r[0], r[0])
-            c.eq(f"{r[0]}", int(r[1]), hw[n])
-            c.eq(f"{r[0]}: to order", int(r[2]), hw[n] if "штанга" in r[0] else math.ceil(hw[n] * k - 1e-9))
-            left.discard(n)
-        c.eq("items missing from the list", sorted(left), [])
-        t = d.tables("Позиция", "Количество", "Артикул")[0]
-        for r in t[1:]:
-            n = re.match(r"[ДН]-\d\d", r[0])
-            if n:
-                q = m.parts[n[0]]
-                c.eq(r[0], nums(r[1]), [q["qty"], q["L"]] + ([q["W"]] if q["W"] else []))
-                c.eq(f"{r[0]}: article", re.findall(r"AS\d+", r[2]), re.findall(r"AS\d+", q["note"]))
-            elif r[0] in hw:
-                c.eq(r[0], int(r[1]), hw[r[0]])
-        t = d.tables("Материал", "По модели")[0]
-        lay = {r[0]: r for r in d.tables("Материал", "Лист", "Листов")[0][1:]}
-        for r, l in zip(t[1:4], lay.values()):
-            c.eq(r[0], nums(r[1]), [float(l[2])] + nums(l[1]))
-        need = next(r for r in d.tables("Позиция", "По модели", "Заказать")[0] if r[0].startswith("Дюбель с шурупом для уголка"))
-        c.eq("pull on a rear dowel, N", nums(need[3])[0], val(re.search(r"×2 prying = (\d+) N", "\n".join(m.R.rows))[1]))
-        need = next(r for r in d.tables("Позиция", "По модели", "Заказать")[0] if r[0].startswith("Выдвижная"))
-        c.eq("rod: longest closed length and load", nums(need[3]), [m.P["rod_L"], m.P["q_rod"]])
+    hw, items, need = m.hw, m.shop["items"], needs(m, d)
+    with Cmp(R, "Order lists: quantities, products, links, prices, sums") as c:
+        rows = [r for t in d.tables("Позиция", "По модели", "Товар, артикул, магазин") for r in t[1:]]
+        goods = [r for r in rows if r[0] != "Итого"]
+        c.eq("products listed", len(goods), len(items))
+        links = Counter(d.links)
+        stage, shop = Counter(), Counter()
+        for x in items:
+            n, buy = need[x["id"]]
+            r = next((r for r in goods if flat(r[2]).startswith(x["name"] + ",")), None)
+            c.ok(r is not None, f"{x['name']} is not in the order lists")
+            if r is None:
+                continue
+            total = round(buy * x["price"], 2)
+            stage[x["stage"]] += total
+            shop[x["supplier"]] += total
+            c.ok(links[(x["name"], x["url"])] > 0, f"{x['name']}: the link does not lead to the card in prices.json")
+            c.ok(x["art"] == "—" or f"арт. {x['art']}" in flat(r[2]), f"{x['name']}: article {x['art']} is not printed")
+            c.ok(m.shop["suppliers"][x["supplier"]]["name"] in flat(r[2]), f"{x['name']}: the shop is not named")
+            if x["need"][0].startswith("bar:"):
+                q = m.parts[x["need"][0][4:]]
+                c.eq(f"{x['name']}: needed", nums(r[1]), [q["qty"], q["L"]])
+            else:
+                c.eq(f"{x['name']}: needed", nums(r[1]), [round(n, 1)])
+            c.eq(f"{x['name']}: to buy", int(nums(r[3])[0]), buy)
+            c.eq(f"{x['name']}: price", r[4], rub(x["price"]))
+            c.eq(f"{x['name']}: sum", r[5], rub(total))
+            for k in x["need"]:
+                if k.startswith("hw:") and len(x["need"]) > 1:
+                    c.ok(f"{k[3:]} — {hw[k[3:]]}" in flat(r[0]), f"{x['name']}: the share of «{k[3:]}» is not {hw[k[3:]]}")
+        c.eq("hardware without a product", sorted(set(hw) - {k[3:] for x in items for k in x["need"] if k[:3] == "hw:"}), [])
+        c.eq("sums of the lists", [r[1] for r in rows if r[0] == "Итого"], [rub(stage[k]) for k in ("корпус", "объект", "двери")])
+        t = d.tables("Раздел сметы", "Сумма, ₽")[0]
+        c.eq("sums by stage and the total", [r[1] for r in t[1:]], [rub(stage[k]) for k in ("корпус", "объект", "двери")] + [rub(sum(stage.values()))])
+        t = d.tables("Магазин", "Адрес")[0]
+        for r, (k, s) in zip(t[1:], m.shop["suppliers"].items()):
+            c.eq(f"{s['name']}: name, positions, sum", [r[0], r[3], r[4]], [s["name"], str(sum(x["supplier"] == k for x in items)), rub(shop[k])])
+        t = d.tables("№", "Деталь", "Шт.", "За штуку, ₽")[0]
+        cells = [q for r in t[1:] for q in (r[:5], r[5:]) if q[1]]
+        c.eq("parts with a cost", sorted(q[0] for q in cells if q[0] != "—"), sorted(m.parts))
+        whole = sum(val(q[4]) for q in cells)
+        c.ok(abs(whole - sum(stage.values())) <= len(cells) / 2, f"parts and hardware together {whole:g}, the estimate {sum(stage.values()):.2f}")
+        for q in cells:
+            if q[0] != "—":
+                c.eq(f"{q[0]}: pieces", int(q[2]), m.parts[q[0]]["qty"])
+                c.ok(abs(val(q[3]) * int(q[2]) - val(q[4])) <= int(q[2]) / 2 + 0.5, f"{q[0]}: {q[3]} × {q[2]} is not {q[4]}")
+        row = lambda t: next(flat(r[6]) for r in goods if flat(r[2]).startswith(t))
+        c.eq("pull on a rear dowel, N", nums(row("Дюбель нейлоновый"))[0], val(re.search(r"×2 prying = (\d+) N", "\n".join(m.R.rows))[1]))
+        c.eq("rod: load and longest closed length", nums(row("Штанга"))[:2], [m.P["q_rod"], m.P["rod_L"]])
+    with Cmp(R, "«Смета.xlsx»: the same quantities, prices, links and total") as c:
+        from openpyxl import load_workbook
+        f = ROOT / "out" / "Смета.xlsx"
+        ws = load_workbook(f, data_only=True)["Смета"]
+        got = {ws.cell(r, 2).value: r for r in range(1, ws.max_row + 1) if ws.cell(r, 2).value}
+        for x in items:
+            r = got.get(x["name"])
+            c.ok(r is not None, f"{x['name']} is not in the workbook")
+            if r:
+                n, buy = need[x["id"]]
+                c.eq(f"{x['name']}: to buy, price", [ws.cell(r, 9).value, float(ws.cell(r, 11).value)], [buy, float(x["price"])])
+                c.ok(abs(ws.cell(r, 12).value - buy * x["price"]) < 0.006, f"{x['name']}: sum {ws.cell(r, 12).value}")
+                link = ws.cell(r, 14).hyperlink
+                c.ok(link and link.target + ("#" + link.location if link.location else "") == x["url"], f"{x['name']}: another link in the workbook")
+        c.ok(abs(ws.cell(got["ВСЕГО МАТЕРИАЛЫ"], 12).value - sum(need[x["id"]][1] * x["price"] for x in items)) < 0.006, "the total of the workbook")
 
 
 def labels(R, m, d):
@@ -438,7 +515,8 @@ def labels(R, m, d):
 # ---------------------------------------------------------------- the assembly instruction
 KEYS = {"конфирмат 7×50": "Конфирмат 7×50", "полкодержатель Ø5": "Полкодержатель Ø5", "уголок для полок": "Уголок для полок и опор", "уголок к полу, потолку и стене": "Уголок к полу, потолку и задней стене",
         "саморез 3,5×16": "Саморез 3,5×16", "дюбель с шурупом для уголка": "Дюбель с шурупом для уголка", "дюбель с шурупом для Б-01": "Дюбель с шурупом для Б-01", "заглушка белая для конфирмата": "Заглушка белая для конфирмата",
-        "заглушка для дюбеля Б-01": "Заглушка для дюбеля Б-01", "штанга Ш-01": "Штанга выдвижная торцевая 300", "саморез для штанги": "Саморез для штанги", "стопор": "Стопор"}
+        "заглушка для дюбеля Б-01": "Заглушка для дюбеля Б-01", "штанга Ш-01": "Штанга выдвижная торцевая 300", "саморез для штанги": "Саморез для штанги",
+        "стопор нижний": "Стопор нижний", "стопор верхний": "Стопор верхний", "зажим для шлегеля": "Зажим для шлегеля"}
 
 
 def assembly(R, m, d):
@@ -465,6 +543,10 @@ def assembly(R, m, d):
         for r in t[1:]:
             key = r[0][0].lower() + r[0][1:]
             c.eq(r[0], int(r[1]), want[KEYS[key]])
+            mine = [x for x in m.shop["items"] if f"hw:{KEYS[key]}" in x["need"]]
+            c.eq(f"{r[0]}: prices", r[4].split("\n"), [f"{rub(x['price'])} / {x['unit']}" for x in mine])
+            for x in mine:
+                c.ok(x["name"] in flat(r[3]) and (x["art"] == "—" or x["art"] in flat(r[3])) and (x["name"], x["url"]) in d.links, f"{r[0]}: product, article or link of «{x['name']}»")
         c.eq("items listed", len(t) - 1, len(KEYS))
         steps = [b for b in d.blocks if b[0] == "p" and b[2] == "Heading2" and b[1].startswith("Шаг ")]
         c.eq("steps numbered", [int(re.match(r"Шаг (\d+)", s[1])[1]) for s in steps], list(range(1, len(steps) + 1)))
@@ -537,7 +619,7 @@ def assembly(R, m, d):
         c.eq("front view dimensions", dict(Counter(x["s"] for x in f.dims)), dict(want_d))
     with Cmp(R, "Rod length, everywhere it is named") as c:
         text = " ".join(d.words())
-        found = [val(x) for p in (r"штанг\w* длиннее (\d+)", r"должна быть не длиннее (\d+)", r"длиной до (\d+) в закрытом") for x in re.findall(p, text)]
+        found = [val(x) for p in (r"штанг\w* длиннее (\d+)", r"должна быть не длиннее (\d+)", r"не длиннее (\d+) в закрытом") for x in re.findall(p, text)]
         c.ok(len(found) == 3, f"named {len(found)} times, expected 3")
         for x in found:
             c.eq("longest closed rod", x, P["rod_L"])
@@ -581,7 +663,7 @@ def drawings(R, name, d):
                 c.ok(t["x"] > -0.1 and t["y"] > 0, f"{f.title}: «{t['s']}» lies outside")
 
 
-FIXED = [r"ШК-\d+-\d+", r"ГОСТ \d+-\d+(?:, [\d.]+(?: и [\d.]+)?)?", r"каталог\w* Aristo \d+", r"\bA[SAF]\d+[A-Z.\d]*|\bFA\d+", r"001\.22\.485", r"SXR 8×80 T", r"\d\d\.\d\d\.\d{4}", r"1:\d+(?:,\d+)?", r"[А-Я]-\d\d",
+FIXED = [r"ШК-\d+-\d+", r"ГОСТ \d+-\d+(?:, [\d.]+(?: и [\d.]+)?)?", r"001\.22\.485", r"арт\. \S+", r"\+7 \(\d+\) [\d-]+", r"DuoXpand 8×80", r"D1441", r"\d\d\.\d\d\.\d{4}", r"1:\d+(?:,\d+)?", r"[А-Я]-\d\d",
          r"[Шш]аг\w* \d+(?:[–,и ]+\d+)*", r"[Рр]ис\. \w+", r"стр\. \d+", r"SPEC, ред\. \d+", r"раздел \d+ SPEC", r"A4"]
 
 
@@ -614,6 +696,9 @@ def known(m):
             put(q["L"] - max(L), f"{n}: last row to the upper end")
     for v in m.hw.values():
         put(v, "hardware")
+    for x in m.shop["items"]:
+        put([x["price"], x.get("bar")], "prices.json")
+    put(P["scr_L"] - P["br_t"], "bracket screw past the bracket")
     vert = sorted({i["box"][0] for i in M["inst"] if i["no"][0] in "БС"}) if isinstance(M["inst"][0]["box"][0], tuple) else []
     for a, b in vert:
         put([a, b, (a + b) / 2], "panel position")
@@ -637,7 +722,7 @@ def trace(R, m, name, d):
     for w, why in ([(base, "base line: middle dowel of Б-01 + pads"), (H - D["room_h_low"], "lowest ceiling"), (H - D["room_h_low"] - base, "the same from the base line"),
                    (round(math.hypot(hv + 2 * P["e_thin"], P["t_w"])), "panel on edge"), (round(math.hypot(hv + 2 * P["e_thin"], P["D"])), "panel tilted flat"), (hv + 2 * P["trim"], "shortest sheet"),
                    (round((P["L_open"] - 2 * D["track_end"]) / (n - 1)), "pitch of the track fixings"), (low[0][1] + P["t_w"], "top of the lowest shelf"), (P["B_shelf"] - P["t_w"], "depth before the rear rib"),
-                   (P["D"] - 1 - P["track_top_d"] - P["B_shelf"] - P["t_hdf"], "shelf to track"), (round(m.parts["Д-02"]["qty"] * m.parts["Д-02"]["L"] / 1000, 1), "brush seal, m"), (P["door_h"] - 57 - 18, "door filling height"),
+                   (P["D"] - 1 - P["track_top_d"] - P["B_shelf"] - P["t_hdf"], "shelf to track"), (round(m.parts["Д-02"]["qty"] * m.parts["Д-02"]["L"] / 1000, 1), "brush seal, m"), (P["door_h"] - 58 - 18, "door filling height"),
                    (sum(len(q["holes"]) * q["qty"] for q in m.parts.values()), "all holes"), (P["L_right"] / 2, "middle of a right section"), (H + D["room_h_max"], "largest smallest a + largest b"), (P["B_shelf"] + D["back_free"], "front line of the стойки from the ХДФ"),
                    (P["door_zone"] - D["zone_dev"], "door zone, least"), (P["door_zone"] + D["zone_dev"], "door zone, most")] + [(v + D["tol_gap"], "просвет, most") for v in M["sec_L"].values()] + [(z + P["pad"], "dowel above the floor") for z in P["an_h"]]
                    + [(round(b["c"][0] + b["d2"][0] * P["br_hole"]), "bracket dowel from the left wall") for b in M["brackets"]] + [(b["c"][1], "bracket from the rear wall") for b in M["brackets"]] + [(b["c"][2], "bracket above the floor") for b in M["brackets"] if b["kind"] == "rear"]
@@ -651,14 +736,18 @@ def trace(R, m, name, d):
     K.update({float(k): v for k, v in given.items() if float(k) not in K})
     lay = {}
     if name == B:                                    # areas and metres are compared in their own tables
-        for t in d.tables("Материал", "Лист", "Листов") + d.tables("Кромка", "Цвет"):
+        for t in d.tables("Материал", "Лист", "Листов") + d.tables("Кромка", "Цвет") + d.tables("Позиция", "По модели", "Товар, артикул, магазин") + d.tables("Раздел сметы") + d.tables("Магазин") + d.tables("№", "Деталь", "Шт.", "За штуку, ₽"):
             for r in t[1:]:
                 for x in r:
                     for v in nums(x):
                         lay[v] = 1
     with Cmp(R, f"{name}: numbers in text and tables found in the model") as c:
         src = list(d.words()) + [t["s"] for f in d.figs if f.title not in ("Бирки деталей",) and not f.title.startswith("Карта раскроя") for t in f.texts]
+        goods = sorted((x["name"] for x in m.shop["items"]), key=len, reverse=True)
         for t in src:
+            t = flat(t)
+            for g in goods:
+                t = t.replace(g, " ")
             for p in FIXED:
                 t = re.sub(p, " ", t)
             for x in re.findall(NUM, t):
@@ -765,16 +854,24 @@ def selftest(m, fa, fb):
         ("panel on the sheet drawn 9 mm wider", B, sheet.file, lambda s: s.replace(f'M{r[0] * 10:g} {r[1] * 10:g}L{r[2] * 10:g} {r[1] * 10:g}L{r[2] * 10:g}', f'M{r[0] * 10:g} {r[1] * 10:g}L{r[2] * 10 + 5:g} {r[1] * 10:g}L{r[2] * 10 + 5:g}', 1)),
         ("size on one label 450 -> 540", B, label.file, lambda s: s.replace(" × 450 ×", " × 540 ×", 1).replace(f"{N}×{N}450{N}×", f"{N}×{N}540{N}×", 1)),
         ("two labels with the same count", B, label.file, lambda s: s.replace(">2 из ", ">1 из ", 1)),
-        ("confirmats to order 113 -> 103", B, text, after("Крепёж и фурнитура", ">113<", ">103<")),
-        ("rod length 302 -> 331", B, text, after("в сложенном виде", "302", "331")),
+        ("confirmats to order 113 -> 103", B, text, after("Ведомость заказа: корпус", ">113"+N, ">103"+N)),
+        ("rod length 302 -> 331", B, text, after("на карточке нет нагрузки", "302", "331")),
         ("fasteners in one step 6 -> 5", A, text, lambda s: re.sub(r"\(6(.{0,3})шт\.\)", r"(5\1шт.)", s, count=1)),
         ("shelf height 1301 -> 1310", A, text, after("Высота низа полок", ">1301<", ">1310<")),
         ("dimension 2200 in a step drawing -> 2250", A, step.file, lambda s: s.replace(" 2200-->", " 2250-->").replace(">2200</text>", ">2250</text>")),
         ("load on the client's page 30 kg -> 35 kg", A, load.file, lambda s: s.replace(">30 кг<", ">35 кг<", 1).replace(f">30{N}кг<", f">35{N}кг<", 1)),
         ("front and rear edge swapped on a panel", A, mirr.file, lambda s: s.replace(">перёд<", ">@<").replace(">зад<", ">перёд<").replace(">@<", ">зад<")),
         ("cutting order removed from the sheet that needs it", B, text, lambda s: s.replace("Порядок резов", "Раскладка", 1).replace("Порядок"+N+"резов", "Раскладка", 1)),
+        ("price of the white board 2 750 -> 2 570", B, text, after("Ведомость заказа: корпус", f">2{N}750<", f">2{N}570<")),
+        ("total of the estimate changed by a rouble", B, text, after("Всего материалы", ",10<", ",20<")),
+        ("a product link leads to another card", B, "word/_rels/document.xml.rels", lambda s: s.replace("8940", "8941", 1)),
+        ("price of a bracket in the assembler's table 26 -> 62", A, text, after("Уголок для полок", f">26{N}/", f">62{N}/") if f">26{N}/" in zipfile.ZipFile(fa).read(text).decode("utf-8") else after("Уголок для полок", ">26 /", ">62 /")),
         ("number in running text 1968 -> 1986", B, text, after("Обрезка листа", "1968", "1986")),
     ]
+    part = re.fullmatch(r"(\d)/(\d)", sys.argv[-1])
+    last = not part or part[1] == part[2]
+    if part:
+        cases = cases[int(part[1]) - 1::int(part[2])] if not last else cases[int(part[1]) - 1::int(part[2])] + ([] if (len(cases) - int(part[1])) % int(part[2]) == 0 else cases[-1:])
     missed = 0
     with tempfile.TemporaryDirectory() as tmp:
         for i, (what, name, member, change) in enumerate(cases, 1):
@@ -788,11 +885,12 @@ def selftest(m, fa, fb):
             hit = [n for n, _, bad in R.rows if bad]
             missed += not hit
             print(f"{'found ' if hit else 'MISSED'}  {what}  <-  {'; '.join(hit)}")
-        R = Result()                                 # the last case against the unchanged PDF: text and PDF differ
-        pdf(R, B, d, Path(fb).with_suffix(".pdf"))
-        missed += not R.bad
-        print(f"{'found ' if R.bad else 'MISSED'}  the Word file and the PDF differ in one number")
-    print(f"\n{len(cases) + 1 - missed} of {len(cases) + 1} planted errors found")
+        if last:
+            R = Result()                             # the last case against the unchanged PDF: text and PDF differ
+            pdf(R, B, d, Path(fb).with_suffix(".pdf"))
+            missed += not R.bad
+            print(f"{'found ' if R.bad else 'MISSED'}  the Word file and the PDF differ in one number")
+    print(f"\n{len(cases) + last - missed} of {len(cases) + last} planted errors found")
     sys.exit(1 if missed else 0)
 
 

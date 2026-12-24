@@ -118,7 +118,11 @@ function planStep(no) {
     act({ run: u => D.rods.forEach(r => { S.rods[r.sec] = Math.sin(Math.PI * clamp(u)); }) }, 2200);
   }
   if (no === K.caps) drive([...of('cap'), ...of('capb')], 16, 300);
-  if (no === K.top) { act({ items: ['Н-01'], how: 'up' }, 1100, 60); drive(of('trackdow'), 130); }
+  if (no === K.top) {                                                           // the upper stops go in first: later the ends cannot be reached
+    acts.push({ fast: of('stopu'), t0: at + 250, ms: 480, each: 160 });
+    act({ items: ['Н-01'], how: 'fit' }, 2100, 60);
+    drive(of('trackdow'), 130);
+  }
   if (no === K.bottom) {                                                        // stops first, while the ends can still be reached; then the track, then its corner close up
     acts.push({ fast: of('stop'), t0: at + 500, ms: 480, each: 160 });
     act({ items: ['Н-02'], how: 'lay' }, 2700, 150);
@@ -133,6 +137,7 @@ function planStep(no) {
   if (no === K.rear || no === K.front) for (const n of D.doors.list.filter(d => d.lane === (no === K.rear ? 0 : 1)).map(d => d.no)) act({ items: door(n), how: 'hang' }, 1700, 120);
   if (no === K.adjust) act({ run: u => { S.wedge = 1 - ease(clamp(u * 1.25 - 0.2)); } }, 2600);
   if (no === K.final) {
+    drive(of('clip'), 45, 320);
     const stops = [Doors.home, ...[1, 2, 3, 4].map(Doors.openFor), Doors.home];
     for (let i = 1; i < stops.length; i++) act({ run: u => { if (u > 0) S.doors = stops[i].map((v, k) => lerp(stops[i - 1][k], v, ease(clamp(u)))); }, say: i < 5 ? i : 0 }, 1100, i < 5 ? 750 : 0);
   }
@@ -152,6 +157,7 @@ const start = (it, how, u) => {                                                 
   const e = ease(u), r = { x: 0, y: 0, z: 0, rot: 0, lean: 0 };
   if (how === 'push') r.z = 0.66 * (1 - e);
   if (how === 'lay') r.z = 0.5 * (1 - ease(clamp((u - 0.6) / 0.4)));
+  if (how === 'fit') { const k = 1 - ease(clamp((u - 0.45) / 0.55)); r.y = -0.52 * k; r.z = 0.05 * k; }
   if (how === 'up') { r.y = -0.52 * (1 - e); r.z = 0.05 * (1 - e); }
   if (how === 'shelf') { r.z = 0.72 * (1 - ease(clamp(u / 0.72))); r.y = D.lift * MM * (1 - ease(clamp((u - 0.7) / 0.3))); }
   if (how === 'raise') { r.rot = (1 - ease(clamp(u / 0.55))) * (it.id === 'Б-02' ? 1 : -1); r.z = 0.95 * (1 - ease(clamp((u - 0.5) / 0.5))); }

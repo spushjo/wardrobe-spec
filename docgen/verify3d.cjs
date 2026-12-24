@@ -70,6 +70,13 @@ const JOBS = {
     Object.assign(out.data, await p.evaluate(async () => {
       const { S, D, items, Fast, Batch, UI, Stage } = model, wait = () => new Promise(r => { let k = 0; const f = () => { k = Stage.resting ? k + 1 : 0; k < 3 ? requestAnimationFrame(f) : r(); }; Stage.touch(); requestAnimationFrame(f); }), txt = (s, r = document) => r.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() ?? '';
       const r = { boxes: {}, discs: {}, fast: [], cards: {}, steps: [], where: {} };
+      const flat = e => e.textContent.replace(/\s+/g, ' ').trim(), one = li => [flat(li.querySelector('a')), li.querySelector('a').getAttribute('href'), flat(li.querySelector('small'))];
+      const goods = (q, from = document) => [...from.querySelectorAll(`${q} .goods li`)].map(one);
+      r.costs = { button: txt('#costs') }; document.querySelector('#costs').click();
+      Object.assign(r.costs, { total: txt('#total'), stages: [...document.querySelectorAll('#panel h3')].map(flat), rows: [...document.querySelectorAll('#panel .goods li')].map(li => ({ id: li.dataset.good, buy: one(li), em: flat(li.querySelector('em')) })) });
+      document.querySelector('#panel .tag .icon').click(); document.querySelector('#find').click();
+      r.hardware = [...document.querySelectorAll('.list.fix > li')].map(li => [li.querySelector('span').firstChild.textContent, flat(li.querySelector('em')), [...li.querySelectorAll('.goods li')].map(one)]);
+      document.querySelector('#panel .search button').click();
       S.dims = true; await wait();
       // read back what is sent to the graphics card: joined triangles, each moved by its part's row of the table
       const T = Batch.data, W = Batch.COLS * 4, owner = {}, drawn = (a, i, b) => { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), o = b * W; return [0, 2, 1].map(k => (T[o + k * 4] * x + T[o + k * 4 + 1] * y + T[o + k * 4 + 2] * z + T[o + k * 4 + 3]) * 1000); };
@@ -85,7 +92,7 @@ const JOBS = {
       r.order = txt('h1'); r.seen = read(); document.querySelector('#nodoors').click(); await wait(); await wait(); r.seen.push(...read());       // doors shut, then without doors
       for (const it of items.values()) if (!r.cards[it.no]) {
         UI.select(it.id);
-        r.cards[it.no] = { no: txt('#no'), name: txt('#name'), size: txt('#size'), edges: [...document.querySelectorAll('#edges li')].map(e => e.textContent.trim()), edgesText: txt('#edges'), fix: txt('#fixings'), step: txt('.card') && it.step };
+        r.cards[it.no] = { no: txt('#no'), name: txt('#name'), size: txt('#size'), edges: [...document.querySelectorAll('#edges li')].map(e => e.textContent.trim()), edgesText: txt('#edges'), fix: txt('#fixings'), step: txt('.card') && it.step, cost: txt('#cost'), buy: goods('.card') };
       }
       for (const s of D.steps) {
         UI.setStep(s.no); S.t = S.plan.end; await wait();
@@ -132,6 +139,9 @@ const JOBS = {
     check('a tap opens the card of that part', b.sel === 'П-03/1.6' && await p.textContent('#no') === 'П-03', b.sel); await shot(p, 'phone-part-card');
     await p.tap('#iso'); await settle(p); check('the part stands alone', (await state(p)).iso); await shot(p, 'phone-part-alone');
     await p.tap('#iso'); await settle(p); await p.tap('#panel .tag .icon'); await settle(p); check('the card closes', !(await state(p)).sel);
+    await p.tap('#costs'); await settle(p); check('«Смета материалов» opens: a price and a link for every product', await p.evaluate(() => { const li = [...document.querySelectorAll('#panel .goods li')]; return li.length === Object.keys(model.D.shop.goods).length && li.every(e => /^https:/.test(e.querySelector('a').href) && e.textContent.includes('₽')); }));
+    check('nothing sticks out sideways there', await p.evaluate(() => document.querySelector('#panel').scrollWidth <= document.querySelector('#panel').clientWidth)); await shot(p, 'phone-costs');
+    await p.tap('#panel .tag .icon'); await settle(p); check('and closes', !(await p.locator('#total').count()));
     // search
     await p.tap('#find'); await p.fill('.search input', 'c-02'); check('search «c-02» in Latin letters finds С-02 only', (await p.locator('#found button b').allTextContents()).join() === 'С-02', await p.locator('#found button b').allTextContents()); await shot(p, 'phone-search');
     for (const [q, w] of [['п3', 'П-03'], ['П-05', 'П-05'], ['ш01', 'Ш-01'], ['Б02', 'Б-02'], ['д-4', 'Д-04']]) { await p.fill('.search input', q); const got = (await p.locator('#found button b').allTextContents()).join(); check(`search «${q}» finds ${w}`, got === w, got); }

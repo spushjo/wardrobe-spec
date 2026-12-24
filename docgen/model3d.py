@@ -20,6 +20,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import assembly  # noqa: E402
+import estimate  # noqa: E402
 import scene  # noqa: E402
 import stepfigs  # noqa: E402
 import steps  # noqa: E402
@@ -138,6 +139,20 @@ def fasteners(S, F, B):
                 (x0, x1), lane = d["box"][0], F.lanes()[d["lane"]]
                 left = d["no"] <= P["n_doors"] / 2
                 put("stop", no, (x0 + 70 if left else x1 - 70, lane, M["tracks"]["bottom"][2][1] / 2), (1 if left else -1, 0, 0), ["Н-02"])
+        if fast.get("stopu"):
+            y0, y1 = M["tracks"]["top"][1]
+            n = P["n_doors"] // 2
+            for d in S["doors"]:
+                if d["no"] in (n, n + 1):                  # the middle doors
+                    x = d["box"][0][0] + 70 if d["no"] == n else d["box"][0][1] - 70
+                    put("stopu", no, (x, y0 + (y1 - y0) * (0.25 if d["lane"] == 0 else 0.75), P["H"] - 6), (1, 0, 0), ["Н-01"])
+        if fast.get("clip"):
+            frame = [(k, q) for k, q in enumerate(door_pieces(S)) if q["no"] == "Д-02"]
+            for d in S["doors"]:
+                for k, q in frame:
+                    left = q["box"][0][0] == 0
+                    for z in (d["box"][2][0] + 14, d["box"][2][1] - 14):
+                        put("clip", no, (d["box"][0][0 if left else 1], sum(d["box"][1]) / 2, z), (1 if left else -1, 0, 0), [f"Дверь {d['no']}/{k}"])
         got = Counter(f["kind"] for f in out[n0:])
         want = Counter({k: v for k, v in fast.items() if k != "rod"})
         if got != want:
@@ -208,7 +223,7 @@ def joined(uid, fast, names, by):
             rows[(k, "штанга Ш-01" if uid in by else "в П-04")] += 1
         elif k == "trackdow":
             rows[(k, "в потолок")] += 1
-        elif k in ("cap", "capb", "stop"):
+        elif k in ("cap", "capb", "stop", "stopu"):
             rows[(k, "")] += 1
     # the same kind towards several parts of one number goes in one row
     return [[names[k], n, w] for (k, w), n in rows.items()]
@@ -363,7 +378,7 @@ def door_pieces(S):
     Lengths are the model's; how high the rails look is for the picture only (the catalogue gives sums, not heights)."""
     P, (y0, y1) = S["P"], S["doors"][0]["box"][1]
     dep, w, h, n = y1 - y0, P["door_w"], P["door_h"], P["n_rails"] + 1
-    low = P["fill_h_const"] * 0.72                   # share of the 57 that lies under the lowest panel: picture only
+    low = P["fill_h_const"] * 0.72                   # share of the sum that lies under the lowest panel: picture only
     rx = (w - P["rail_L"]) / 2
     out = [("Д-02", "левый профиль", [(0, rx), (0, dep), (0, h)]), ("Д-02", "правый профиль", [(w - rx, w), (0, dep), (0, h)])]
     px, py = (w - P["fill_w"]) / 2, (dep - P["t_door"]) / 2
@@ -387,11 +402,12 @@ def data():
     F = stepfigs.Figs(S)
     B = Book(S, F)
     P, M, by, raw = S["P"], S["M"], S["byid"], S["raw"]
-    names = {**B.names, "trackdow": "дюбель с шурупом для Н-01"}
+    names = {**B.names, "trackdow": "дюбель-гвоздь для Н-01"}
     fast = fasteners(S, F, B)
     probe = Probe(S)
     rev = re.search(r"revision (\d+), (\d{4})-(\d\d)-(\d\d)", raw["about"]["spec"])
     rho = P["rho_max"]
+    E = estimate.load(S, len(F.track_points()))
 
     def kg(no):
         """As in the parts table of the instruction: on the high side, shelves with their ribs."""
@@ -405,6 +421,8 @@ def data():
         parts[no]["kg"] = kg(no) if q["W"] and q["T"] > 5 else None
         parts[no]["holes"] = [[*r3(h["p"]), h["dir"], h["dia"], h["head"], h["depth"] >= q["T"] - 1e-6 and h["dir"][1] == "T"] for h in q["holes"]]
         parts[no]["decor"] = "декор" in q["material"] and no != "Б-01"
+        parts[no]["goods"] = [r["id"] for r in estimate.part_goods(E, no, q)]
+        parts[no]["cost"] = estimate.money(round(E["cost"][no]))
     step_of = {i: s["no"] for s in B.steps for i in s["new"]}
     inst = []
     for i in M["inst"]:
@@ -425,11 +443,11 @@ def data():
                    "check": s["check"], "stop": s["stop"], "mistake": s["mistake"], "form": s["form"],
                    "fast": [[k, names[k], n] for k, n in s["fast"].items()], "new": s["new"], "dims": step_dims(S, F, B, s)})
         seen |= set(s["new"])
-    parts["Ш-01"] = {"no": "Ш-01", "name": "Штанга выдвижная торцевая", "qty": len(M["rods"]), "material": "металл; модель и артикул уточнить у поставщика", "L": r3(P["rod_L"]), "W": 0, "T": 0, "cut_L": 0, "cut_W": 0, "edges": {},
-                     "grain": "—", "note": "длина в закрытом виде, не больше", "mark": "бирка", "kg": None, "holes": [], "decor": False}
-    kind_of = {"Конфирмат 7×50": CF, "Заглушка белая для конфирмата": "cap", "Полкодержатель Ø5": PIN, "Уголок для полок и опор": BR, "Уголок к полу, потолку и задней стене": BRF, "Саморез 3,5×16": SCR,
-               "Дюбель с шурупом для уголка": DOW, "Дюбель с шурупом для Б-01": DOWB, "Заглушка для дюбеля Б-01": "capb", "Штанга выдвижная торцевая 300": "rod", "Саморез для штанги": "rodscr", "Стопор": "stop"}
-    hardware = [{**h, "kind": kind_of.get(h["name"]), "steps": assembly.rng(sorted({f["step"] for f in fast if f["kind"] == kind_of.get(h["name"]) and not f.get("shop")}))} for h in M["hardware"]]
+    parts["Ш-01"] = {"no": "Ш-01", "name": "Штанга выдвижная торцевая", "qty": len(M["rods"]), "material": "металл, хром; нагрузку, длину и отверстия уточнить у поставщика", "L": r3(P["rod_L"]), "W": 0, "T": 0, "cut_L": 0, "cut_W": 0, "edges": {},
+                     "grain": "—", "note": "длина в закрытом виде, не больше", "mark": "бирка", "kg": None, "holes": [], "decor": False,
+                      "goods": [r["id"] for r in estimate.goods(E, "hw:Штанга выдвижная торцевая 300")], "cost": estimate.money(sum(r["price"] for r in estimate.goods(E, "hw:Штанга выдвижная торцевая 300")))}
+    kind_of = {n: k for k, n in B.hw_name.items()}
+    hardware = [{**h, "goods": [r["id"] for r in estimate.goods(E, "hw:" + h["name"])], "kind": kind_of.get(h["name"]), "steps": assembly.rng(sorted({f["step"] for f in fast if f["kind"] == kind_of.get(h["name"]) and not f.get("shop")}))} for h in M["hardware"]]
 
     # doors: how far each section opens, from check.best_open
     lo, hi, w = P["t_w"], P["t_w"] + P["L_open"], P["door_w"]
@@ -452,8 +470,8 @@ def data():
         glue += [[r3(x0 + P["glue_edge"] + (x1 - x0 - 2 * P["glue_edge"]) / n * j), i] for j in range(n + 1)]
 
     t = M["tracks"]
-    keep = ("W", "H", "D", "t_w", "t_hdf", "pad", "gap_top", "B_shelf", "H_vert", "L_open", "door_w", "door_h", "rod_L", "rod_w", "rod_h", "rod_travel", "cf_L", "cf_head", "pin_d", "pin_depth", "pin_out",
-            "scr_d", "scr_L", "br_t", "br_leg", "br_w", "an_d", "an_L", "an_embed", "slide_in", "tol_diag", "tol_track", "e_main", "e_thin")
+    keep = ("W", "H", "D", "t_w", "t_hdf", "pad", "gap_top", "B_shelf", "H_vert", "L_open", "door_w", "door_h", "rod_L", "rod_w", "rod_h", "rod_travel", "cf_L", "cf_head", "pin_d", "pin_head", "pin_head_t", "pin_out",
+            "scr_d", "scr_L", "br_t", "br_leg", "br_w", "an_d", "an_L", "br_an_d", "br_an_L", "br_an_scr_d", "br_an_scr_L", "tr_an_d", "tr_an_L", "slide_in", "tol_diag", "tol_track", "e_main", "e_thin")
     return {
         "about": {"order": f"Шкаф-купе {num(P['W'])} × {num(P['H'])} × {num(P['D'])}", "product": P["_product"], "issue": f"Выпуск {raw['about']['issue']} от {rev[4]}.{rev[3]}.{rev[2]}, по SPEC, ред. {rev[1]}", "nominal": P["_nominal"], "status": assembly.status(P),
                   "visits": [[1, first_door - 1, "Выезд 1. Корпус"], [first_door, len(B.steps), "Выезд 2. Двери-купе"]]},
@@ -469,6 +487,10 @@ def data():
                    "bottom": {"box": r3(t["bottom"]), "profile": probe.take(F.track_bottom, probe), "lanes": r3(F.lanes()), "fast": joined("Н-02", fast, names, by)}},
         "doors": {"kg": math.ceil(S["door_kg"]), "list": [{"no": d["no"], "lane": d["lane"], "x": r3(d["box"][0][0]), "y": r3(d["box"][1]), "z": r3(d["box"][2][0])} for d in S["doors"]],
                   "pieces": door_pieces(S), "open": opening, "lo": lo, "hi": hi},
+        "shop": {"date": E["date"], "total": estimate.money(E["total"]),
+                 "stages": [[t, estimate.money(E["stage"][s]), [r["id"] for r in E["rows"] if r["stage"] == s]] for s, t in estimate.STAGES],
+                 "goods": {r["id"]: {"name": r["name"], "art": r["art"], "shop": r["shop"], "url": r["url"], "price": estimate.money(r["price"]), "unit": r["unit"], "buy": estimate.count(r["buy"], r["unit"]), "sum": estimate.money(r["sum"]), "stock": r["stock"],
+                                     "note": r["note"], "instead": r["instead"]} for r in E["rows"]}},
         "shape": {"confirmat": probe.take(probe.confirmat, {"p": (0, 0, 0), "d": (1, 0, 0), "thick": P["t_w"]})[0]},
     }
 

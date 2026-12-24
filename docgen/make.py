@@ -5,6 +5,7 @@
     python docgen/make.py --pages DIR     also turns every page into an image in DIR
     python docgen/make.py --only 1|2      one document only
 
+Products, links and prices come from model/prices.json through estimate.py, which also writes «Смета».
 Nothing is written while model/check.py fails. The PDF export needs Microsoft Word on Windows.
 The first PDF tells on which page every heading stands; the document is built again when a page number has changed.
 """
@@ -21,6 +22,7 @@ import pymupdf  # noqa: E402
 
 import assembly  # noqa: E402
 import canvas  # noqa: E402
+import estimate  # noqa: E402
 import scene  # noqa: E402
 import steps  # noqa: E402
 import stepfigs  # noqa: E402
@@ -119,6 +121,7 @@ def main():
     V = views.Views(S, F)
     B = steps.StepBook(S, F)
     P = S["P"]
+    E = estimate.load(S, len(F.track_points()))      # products, links and prices
     rev = re.search(r"revision (\d+), (\d{4})-(\d\d)-(\d\d)", S["raw"]["about"]["spec"])
     issue = f"Выпуск {S['raw']['about']['issue']} от {rev[4]}.{rev[3]}.{rev[2]} · по SPEC, ред. {rev[1]}" + (" · размеры номинальные" if P["_nominal"] else " · размеры по замеру")
     order = S["raw"]["about"]["order"]
@@ -127,7 +130,7 @@ def main():
         d = word.Doc("Инструкция по сборке", order, issue, P["_product"])
         d.pages = pg
         d.legend = V.legend()
-        assembly.write(d, S, F, V, B, order)
+        assembly.write(d, S, F, V, B, order, E)
         return d
     if only != "2":
         build("Инструкция по сборке", one, pages and Path(pages) / "1")
@@ -135,7 +138,7 @@ def main():
     def two(pg):
         d = word.Doc("Производственная спецификация", order, issue, P["_product"])
         d.pages = pg
-        workshop.write(d, S, workfigs.Work(S), V, B, order)
+        workshop.write(d, S, workfigs.Work(S), V, B, order, E)
         return d
     if only != "1":
         build("Производственная спецификация", two, pages and Path(pages) / "2")

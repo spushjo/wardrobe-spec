@@ -352,12 +352,13 @@ class Work:
         x = 98
         c.text(88, 5, "2. Полкодержатель", 9, True)
         c.hatch([(x, y), (x + T, y), (x + T, y + 34), (x, y + 34)], 1.6, w=0.13)
-        d, dp = P["pin_d"] / 2, P["pin_depth"]
-        c.poly([(x + T, yc - d), (x + T - dp, yc - d), (x + T - dp, yc + d), (x + T, yc + d)], WHITE, BLACK, 0.3)
+        d, dp, hd, ht = P["pin_d"] / 2, P["pin_depth"], P["pin_head"] / 2, P["pin_head_t"]
+        c.poly([(x + T, yc - hd), (x + T - ht, yc - hd), (x + T - ht, yc - d), (x + T - dp, yc - d), (x + T - dp, yc + d), (x + T - ht, yc + d), (x + T - ht, yc + hd), (x + T, yc + hd)], WHITE, BLACK, 0.3)
+        c.dim(x + T, yc - hd, x + T, yc + hd, 4.5, 1, 8.5, pre="Ø")
         c.line(x - 1, yc, x + T + 5, yc, 0.13, BLACK, (3, 0.7, 0.5, 0.7))
         c.dim(x + T - dp, y + 34, x + T, y + 34, 5, 1, 9)
         c.text(x + T - dp / 2, yc + 1.1, f"Ø{num(P['pin_d'])}", 8.5, True, "m", halo=False)
-        c.lines(88, 59, ["глубину и высоту оси", "даёт модель держателя"], 8)
+        c.lines(88, 59, [f"цековка Ø{num(P['pin_head'])} глубиной {num(ht)}:", "в неё садится буртик"], 8)
         # dowel
         x = 146
         c.text(136, 5, "3. Дюбель, только Б-01", 9, True)
@@ -367,7 +368,7 @@ class Work:
         c.line(x - 5, yc, x + T + 5, yc, 0.13, BLACK, (3, 0.7, 0.5, 0.7))
         c.text(x + T / 2, yc + 1.1, f"Ø{num(P['an_d'])}", 8.5, True, "m", halo=False)
         c.dim(x, y + 34, x + T, y + 34, 5, 1, 9)
-        c.lines(136, 59, ["диаметр даёт дюбель;", "потай — на объекте"], 8)
+        c.lines(136, 59, ["сквозное под дюбель;", "потай — на объекте"], 8)
         c.lines(1, 59, [f"сквозное с зенковкой Ø{num(P['cf_head'])} — в стойке, полке;", "глухое — в торце полки и опоры, в кромке ребра"], 8)
         return c
 

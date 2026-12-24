@@ -204,8 +204,8 @@ def build(P):
             hs += [hole(zz + tk[no] / 2 - pad, y, tw, "-T", P["cf_shank"], tw, P["cf_head"],
                         f"конфирмат в {no}, секция {left_of}") for y in cf_ys]
         for no, zz in (shelves[right_of] if right_of in (1, 2, 3) else []):
-            hs += [hole(zz - P["pin_off"] - pad, y + (D - yf if right_of == 1 else 0), tw, "-T", P["pin_d"], P["pin_depth"],
-                        use=f"полкодержатель под {no}, секция {right_of}") for y in pin_ys]
+            hs += [hole(zz - P["pin_off"] - pad, y + (D - yf if right_of == 1 else 0), tw, "-T", P["pin_d"], P["pin_depth"], P["pin_head"],
+                        f"полкодержатель под {no}, секция {right_of}") for y in pin_ys]
         return hs
 
     ends = {"верх": e04, "низ": e04}
@@ -273,7 +273,8 @@ def build(P):
                     bracket("shelf", host_l, (x0, yf - y, zz), neg(Z), X, uid, X, neg(Z), Y)
                     bracket("shelf", host_r, (x0 + L, yf - y, zz), neg(Z), neg(X), uid, neg(X), neg(Z), Y)
             elif s == 3 or k in (3, 6):
-                bracket("shelf", host_l, (x0, yf - P["br_extra_y"], zz), neg(Z), X, uid, X, neg(Z), Y)
+                for y in ([P["br_rod_y"]] if no == "П-04" else []) + [P["br_extra_y"]]:
+                    bracket("shelf", host_l, (x0, yf - y, zz), neg(Z), X, uid, X, neg(Z), Y)
 
     for s, no, x in ((1, "С-01", x_c01), (2, "С-02", x_c02), (3, "С-03", x_c03)):
         up(no, no, x, yf, pad, "vertical")
@@ -303,14 +304,14 @@ def build(P):
     part("Д-01", "Вставка двери-купе", "ЛДСП 10 декор", (P["fill_h"], P["fill_w"], P["t_door"]), {}, "вдоль длины, вертикально", [],
          "три вставки в двери; кромки закрыты профилем", **late)
     parts["Д-01"]["qty"] = n * (P["n_rails"] + 1)
-    for no, name, L, q, art in (
-            ("Д-02", "Профиль вертикальный C", P["door_h"], 2 * n, "AS0731"),
-            ("Д-03", "Рамка верхняя", P["rail_L"], n, "AS0720"),
-            ("Д-04", "Рамка нижняя", P["rail_L"], n, "AS0721"),
-            ("Д-05", "Рамка средняя", P["rail_L"], n * P["n_rails"], "AS0640"),
-            ("Н-01", "Направляющая верхняя", P["L_open"], 1, "AS0713"),
-            ("Н-02", "Направляющая нижняя", P["L_open"], 1, "AS0504")):
-        part(no, name, "Алюминий, Aristo СТАНДАРТ", (L, 0, 0), {}, "—", [], "арт. " + art, **late)
+    for no, name, L, q in (
+            ("Д-02", "Профиль вертикальный открытый", P["door_h"], 2 * n),
+            ("Д-03", "Рамка верхняя", P["rail_L"], n),
+            ("Д-04", "Рамка нижняя", P["rail_L"], n),
+            ("Д-05", "Рамка средняя под винт", P["rail_L"], n * P["n_rails"]),
+            ("Н-01", "Направляющая верхняя", P["L_open"], 1),
+            ("Н-02", "Направляющая нижняя", P["L_open"], 1)):
+        part(no, name, "Алюминий, TANDEM «Стандарт», серебро", (L, 0, 0), {}, "—", [], **late)
         parts[no]["qty"] = q
 
     # ---- hardware, counted from the joint rules (check.py counts it again from the holes)
@@ -324,14 +325,17 @@ def build(P):
           ("Полкодержатель Ø5", shelf_ends, "левые концы полок, секции 1–3"),
           ("Уголок для полок и опор", br("shelf", "foot"), "по 1 саморезу в каждое плечо"),
           ("Уголок к полу, потолку и задней стене", br("floor", "ceiling", "rear"), "1 саморез в панель, 1 дюбель"),
-          ("Саморез 3,5×16", 2 * br("shelf", "foot") + br("floor", "ceiling", "rear"), "в плиту 16 мм через уголок 2 мм"),
-          ("Дюбель с шурупом для уголка", br("floor", "ceiling", "rear"), "тип уточнить у поставщика"),
+          ("Саморез 3,5×16", 2 * br("shelf", "foot") + br("floor", "ceiling", "rear"), f"в плиту 16 мм через уголок {str(P['br_t']).replace('.', ',')} мм"),
+          ("Дюбель с шурупом для уголка", br("floor", "ceiling", "rear"), f"дюбель {P['br_an_d']}×{P['br_an_L']}, шуруп {P['br_an_scr_d']}×{P['br_an_scr_L']}; нагрузку уточнить у поставщика"),
           ("Дюбель с шурупом для Б-01", len(P["an_h"]) * len(P["an_y"]), "длина 80 при прокладке до 10 мм"),
           ("Заглушка для дюбеля Б-01", len(P["an_h"]) * len(P["an_y"]), "видимые шляпки"),
-          ("Штанга выдвижная торцевая 300", len(rods), "артикул уточнить у поставщика"),
+          ("Штанга выдвижная торцевая 300", len(rods), "нагрузку, длину и отверстия уточнить у поставщика"),
           ("Саморез для штанги", len(rods) * P["rod_screws"], "не длиннее 14 мм в плите"),
-          ("Комплект роликов на дверь", n, "Aristo, арт. уточнить у поставщика"),
-          ("Стопор", n, "Aristo, арт. и количество уточнить у поставщика")]
+          ("Комплект роликов на дверь", n, "TANDEM, для открытого профиля; в комплекте 4 сборочных винта"),
+          ("Винт сборочный для средней рамки", n * P["n_rails"] * P["rail_screws"], "по 2 на рамку; в комплект роликов не входит"),
+          ("Стопор нижний", n, "по 1 на дверь"),
+          ("Стопор верхний", P["up_stop_doors"], "по 1 на среднюю дверь"),
+          ("Зажим для шлегеля", n * P["clips_door"], "по 4 на дверь")]
     hardware = [{"name": a, "qty": q, "note": c} for a, q, c in hw if q]
 
     return {"parts": parts, "inst": insts, "brackets": brackets, "rods": rods, "tracks": tracks, "hardware": hardware,

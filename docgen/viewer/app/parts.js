@@ -236,6 +236,7 @@ const Fast = (() => {
     return a < 0 ? prof : [...prof.slice(0, a), [body[0][0], r], [body[body.length - 1][0], r], prof[prof.length - 1]];
   }
   const screw = (L, r, head) => turned([[-0.6, 0.05], [-0.6, head], [0.3, head], [head - r + 0.3, r], [L - 3, r], [L, 0.1]]);
+  const rod = (r, a, b, sides = 12) => new THREE.CylinderGeometry(r * MM, r * MM, (b - a) * MM, sides).rotateZ(Math.PI / 2).translate((a + b) / 2 * MM, 0, 0);
   function join(list) {
     const g = list.map(q => q.index ? q.toNonIndexed() : q), out = new THREE.BufferGeometry();
     for (const k of ['position', 'normal']) out.setAttribute(k, new THREE.Float32BufferAttribute(g.flatMap(q => [...q.attributes[k].array]), 3));
@@ -245,19 +246,20 @@ const Fast = (() => {
     const l = P.br_leg * MM, w = P.br_w * MM, t = P.br_t * MM;
     switch (k) {
       case 'конфирмат': { const q = D.shape.confirmat.map(([a, r], i) => [i ? a : -0.4, r]); return near ? turned(q, 14) : turned(plain(q)); }
-      case 'полкодержатель': return join([new THREE.CylinderGeometry(P.pin_d / 2 * MM, P.pin_d / 2 * MM, (P.pin_depth + P.pin_out) * MM, 14).rotateZ(Math.PI / 2).translate((P.pin_depth - P.pin_out) / 2 * MM, 0, 0)]);
+      case 'полкодержатель': return join([rod(P.pin_d / 2, -P.pin_out, P.pin_head_t + 7.5, 14), rod(P.pin_head / 2 - 0.5, P.pin_head_t - 1, P.pin_head_t, 14)]);          // the collar lies in its pocket
       case 'уголок для полок': case 'уголок к стене':                              // corner at the origin, legs along X and Y
         return join([new THREE.BoxGeometry(l, t, w).translate(l / 2, t / 2, 0), new THREE.BoxGeometry(t, l, w).translate(t / 2, l / 2, 0)]);
       case 'саморез': case 'rodscr': return screw(P.scr_L, P.scr_d / 2, 3.4);
-      case 'дюбель': return join([screw(P.an_embed + 2, 2.6, 5.2), new THREE.CylinderGeometry(P.an_d / 2 * MM, P.an_d / 2 * MM, P.an_embed * MM, 12).rotateZ(Math.PI / 2).translate(P.an_embed / 2 * MM, 0, 0)]);
-      case 'дюбель Б-01': return join([screw(P.an_L + 3, 2.6, 5.6), new THREE.CylinderGeometry(P.an_d / 2 * MM, P.an_d / 2 * MM, P.an_L * MM, 12).rotateZ(Math.PI / 2).translate(P.an_L / 2 * MM, 0, 0)]);
-      case 'trackdow': return screw(44, 2.4, 4.6);
+      case 'дюбель': return join([screw(P.br_an_scr_L, P.br_an_scr_d / 2, 5.7), rod(P.br_an_d / 2, 0, P.br_an_L)]);
+      case 'дюбель Б-01': return join([screw(P.an_L + 3, 2.6, 5.6), rod(P.an_d / 2, 0, P.an_L)]);
+      case 'trackdow': return screw(P.tr_an_L, P.tr_an_d / 2, 5);
       case 'cap': case 'capb': return join([new THREE.CylinderGeometry(6.4 * MM, 6.4 * MM, 1.6 * MM, 20).rotateZ(Math.PI / 2).translate(-0.9 * MM, 0, 0)]);
-      case 'stop': return new THREE.BoxGeometry(22 * MM, 6 * MM, 7 * MM);
+      case 'stop': case 'stopu': return new THREE.BoxGeometry(22 * MM, 6 * MM, 7 * MM);
+      case 'clip': return new THREE.BoxGeometry(6 * MM, 6 * MM, 18 * MM);
     }
   }
   const looks = { zinc: { color: '#aeb4b8', roughness: 0.32, metalness: 0.7 }, pin: { color: '#c8cdd0', roughness: 0.3, metalness: 0.7 }, cap: { color: '#ffffff', roughness: 0.5 }, stop: { color: '#3a4146', roughness: 0.6 } };
-  const lookOf = { 'полкодержатель': 'pin', cap: 'cap', capb: 'cap', stop: 'stop' };
+  const lookOf = { 'полкодержатель': 'pin', cap: 'cap', capb: 'cap', stop: 'stop', stopu: 'stop' };
   const list = D.fast.map((f, i) => ({ ...f, i, at: V3(f.p), dir: V3(f.d).normalize(), out: 0, on: 1, tint: 0, big: 1, was: {} }));
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), one = new THREE.Vector3(), zero = new THREE.Vector3();
   function build() {

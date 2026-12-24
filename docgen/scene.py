@@ -222,8 +222,11 @@ class Flat:
         self.axis(h["p"], h["d"], -5, L + 4)
 
     def pin(self, h):
+        """In its hole with the pocket: the collar, 1 thick, lies on the bottom of the pocket."""
         P = self.P
-        self._along(h["p"], h["d"], [(-P["pin_out"], P["pin_d"] / 2), (h["depth"], P["pin_d"] / 2)], "#777777")
+        r, R, t = P["pin_d"] / 2, P["pin_head"] / 2, P["pin_head_t"]
+        self._along(h["p"], h["d"], [(0, R), (t, R), (t, r), (h["depth"], r)], WHITE, 0.13)
+        self._along(h["p"], h["d"], [(-P["pin_out"], r), (t - 1, r), (t - 1, R - 0.5), (t, R - 0.5), (t, r), (t + 7.5, r)], "#777777")
 
     def screw(self, p, d, L, r, head, fill=WHITE):
         prof, t = [(-0.2, head), (0.3, head), (head - r + 0.3, r)], head - r + 0.8
@@ -245,8 +248,10 @@ class Flat:
             if host in self.S["byid"]:
                 self.screw(q, inward, P["scr_L"], P["scr_d"] / 2, 3.4)
             elif anchor:
-                self._along(check.add(q, inward, P["br_t"]), inward, [(0, 4), (P["an_embed"], 4)], WHITE)
-                self.screw(q, inward, P["an_embed"] + 2, 2.6, 5.2)
+                s, r = check.add(q, inward, P["br_t"]), P["br_an_d"] / 2
+                self._along(s, inward, [(0, r), (P["br_an_h"], r)], WHITE, 0.13)
+                self._along(s, inward, [(0, r), (P["br_an_L"], r)], "#e6e6e6")
+                self.screw(q, inward, P["br_an_scr_L"], P["br_an_scr_d"] / 2, 5.7)
 
 
 def walls(P, t=140, ext=400):

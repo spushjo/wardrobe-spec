@@ -1,8 +1,19 @@
 # SPEC: шкаф-купе 2600 × 2460 × 450
 
-Design for this order. It overrides `brief.md`. Revision 3, 2026-12-24. Revision 2 is approved; the changes of revision 3 below are **not approved yet**. Product number: **ШК-2612-01** (`принято`).
+Design for this order. It overrides `brief.md`. Revision 4, 2026-12-24. Revision 2 is approved; the changes of revisions 3 and 4 below are **not approved yet**. Product number: **ШК-2612-01** (`принято`).
 
 All geometry lives in `model/params.json`; `python model/check.py` tests it and compares it with this document.
+
+**Changed in revision 4** (2026-12-24, products chosen in Chelyabinsk, section 12): no body panel changed its size.
+
+| Changed | Was | Now | Why |
+|---|---|---|---|
+| Door system | Aristo СТАНДАРТ | TANDEM «Стандарт», open profile | Bought by the bar in Chelyabinsk with prices and stock on the shop's page. All door sizes change (5, 9.1) |
+| Полкодержатель | Any Ø5, hole 12 deep | Boyard P101ZN.56, hole 10 deep with a pocket Ø8 × 1.5 for its collar | Question 3 is closed (4, 10) |
+| Corner bracket | 25 × 20 × 2, screw 15 from the corner | 25 × 25 × 25 × 1.5, screw 20 from the corner | The part on sale (4, 6) |
+| Brackets under П-04 in section 3, left end | 1 | 2 | With the loaded rod pulled out, the front pin would carry 10.9 kg; its maker allows 10 for a pair, so 5 each (4, 7) |
+| Dowels | fischer SXR 8×80 T as a reference | Б-01: fischer DuoXpand 8×80 T. Brackets: Sormat NAT 8×40 with a 6×60 screw | On sale in Chelyabinsk (6) |
+| ХДФ sheet | 2750 × 1830 | 2800 × 2070 | The sheet on sale; still 2 sheets |
 
 **Changed in revision 3** (2026-12-24, after an independent review of the documents): no panel size, hole position or hardware quantity changed. Changed are site rules: panels and doors are both sized from smallest a + smallest b (5, 9.1); the стойки stand on a straight front line, not hard against an uneven back (6); packers go under brackets where the gap is larger than nominal (6); Б-01 is not trimmed on site (9.3); the wardrobe is set out from one floor line and not from the walls (6); the dowel holes of Б-01 wait for the dowel (6, 10); the floor is checked at the door line (9.1, 10). Added are the screw positions on the centre supports (4) and the rule for hole heights when the board is not 16 thick (9.4).
 
@@ -109,12 +120,12 @@ Sum: 484 + 16 + 1100 + 16 + 515 + 16 + 313 = 2460.
 |---|---|---|
 | Задняя стенка, ХДФ | 3 | `задано` |
 | Shelves, стойки, centre supports | 347 | `рассчитано` |
-| Door zone | 100 | `принято`: 81.5 track plus 18.5 reserve |
+| Door zone | 100 | `принято`: 80 track plus 20 reserve |
 
 Sum: 3 + 347 + 100 = 450.
 
-- The door zone holds a top track 81.5 deep and a bottom track 62.8 deep ([Aristo catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 7).
-- The 18.5 reserve covers mounting tolerance and lets the track sit 1 behind the front edges of the боковины.
+- The door zone holds a top track 80 deep and a bottom track 63 deep ([TANDEM catalogue](https://mebelre.ru/upload/iblock/b49/97pk57yb09mbeihq9702wznnrusd0oe6.pdf), PDF p. 3; the shop cards give 76 and 63, and the larger value is used).
+- The 20 reserve covers mounting tolerance and lets the track sit 1 behind the front edges of the боковины.
 - Боковины Б-01 and Б-02 are the full 450 deep and close the ends of the door zone. The three стойки stop at the door zone.
 - Rod: closed length up to 302. In front of the rear rib there is 347 − 16 = 331, so 29 is left over. `рассчитано`
 - Any other door system must fit within the same 100. If it needs more, the 347 panels change and this spec must be reissued.
@@ -132,7 +143,7 @@ Sum: 3 + 347 + 100 = 450.
 | Door panels | ЛДСП 10, décor | `задано` |
 | Задняя стенка | ХДФ 3, white | `задано`; colour `принято` to match the inside |
 
-Brand and décor codes are open (section 10).
+Brands and articles of the estimate are in section 12. The décor is still open (section 10): the estimate uses «Бодега светлый» D1441 as a working choice.
 
 ### Edge banding
 
@@ -192,6 +203,7 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | Right end, sections 1 to 3 | 2 конфирматы 7×50, driven through the стойка from the right |
 | Both ends, section 4 | 2 corner brackets per end, underneath, 45 and 300 from the front edge; nothing shows on the outside of Б-02 |
 | Left end of both mezzanine shelves and shelf 3 (sections 1 and 2), and of all shelves in section 3 | 1 extra corner bracket, 250 from the front edge, so the стойки cannot spread. In section 3 it also keeps П-04 on its pins when the loaded rod is pulled out |
+| Left end of П-04 in section 3 | A second extra bracket, 75 from the front edge: it takes the load of the pulled-out rod off the front pin |
 | Rib to its shelf | 3 конфирматы 7×50 through the shelf, in the middle of the rib and 50 from each end, fitted in the workshop. From above; the front rib of П-04 from below |
 | Shelf to the centre support below it | 2 конфирматы 7×50 from above, 60 and 287 from the front edge, on the middle of the shelf length (355) (`принято`: the same distances as at the стойки) |
 | Foot of each П-07 | 1 corner bracket, 320 from the front edge |
@@ -207,9 +219,9 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | С-03 | 316, 847, 1963 | 60 and 287 | 6 |
 
 - Distances from the front edge are `принято`. They keep the screws clear of the rib and of the полкодержатели.
-- Полкодержатели sit at 37 and 310 from the front edge of С-01 and С-02, and at 137 and 410 from the front edge of Б-01. Their height depends on the model (section 10, item 3).
+- Полкодержатели sit at 37 and 310 from the front edge of С-01 and С-02, and at 137 and 410 from the front edge of Б-01. The axis is 2.5 below the underside of the shelf. Hole Ø5, 10 deep, with a pocket Ø8 × 1.5: the pin [Boyard P101ZN.56](https://www.boyard.biz/catalog/shelf/p101zn.56.html) has a collar Ø7 × 1, which would otherwise hold the shelf end 1 away from the panel. Pin and collar are from the maker's drawing, the pocket is `принято`.
 - П-04 and П-05 get the same two end holes in sections 3 and 4, so the pieces cannot be mixed up. In section 4 they stay empty, hidden against Б-02.
-- Corner brackets are drilled on site through the bracket itself, because the hole pattern depends on the model.
+- Corner brackets are drilled on site through the bracket itself, because the hole pattern has to be measured on the bought part (section 10, item 9).
 - Eight screw heads stay visible on С-02 inside section 3. They get white caps. All the others are covered by the next shelf.
 
 ### Hardware
@@ -218,15 +230,20 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 |---|---|---|---|
 | Конфирмат 7×50 | 102 | 30 shelf ends + 60 ribs + 12 centre supports | `рассчитано` |
 | White caps for конфирматы | 72 | 8 on С-02, 60 at the ribs, 4 on top of shelf 3 | `рассчитано` |
-| Полкодержатель Ø5 | 30 | Article: `уточнить у поставщика` | `рассчитано` |
-| Corner bracket for shelves | 23 | 7 left ends + 12 section 4 + 4 support feet | `рассчитано` |
-| Corner bracket for floor, ceiling and rear wall | 25 | Section 6 | `рассчитано` |
-| Screw 3.5×16 for brackets | 71 | 23 × 2 + 25 × 1 | `рассчитано` |
-| Dowel and screw for brackets | 25 | 1 per floor, ceiling or wall bracket; type: `уточнить у поставщика` | `рассчитано` |
+| Полкодержатель Ø5 | 30 | Boyard P101ZN.56, 10 kg a pair | `рассчитано` |
+| Corner bracket for shelves | 24 | 8 left ends + 12 section 4 + 4 support feet | `рассчитано` |
+| Corner bracket for floor, ceiling and rear wall | 25 | Section 6. One leg drilled up to Ø6.5 for the dowel screw | `рассчитано` |
+| Screw 3.5×16 for brackets | 73 | 24 × 2 + 25 × 1 | `рассчитано` |
+| Dowel and screw for brackets | 25 | 1 per floor, ceiling or wall bracket: 8×40 with 6×60 | `рассчитано` |
 | Dowel and screw for Б-01 | 6 | Section 6 | `рассчитано` |
 | Cap for the dowels of Б-01 | 6 | – | `рассчитано` |
-| Выдвижная торцевая штанга, 300 | 2 | Article and rating: `уточнить у поставщика` | `задано` |
-| Screw for the rod | 8 | 4 per rod, at most 14 into the board; confirm with the rod model | `рассчитано` |
+| Выдвижная торцевая штанга, 300 | 2 | Rating, closed length and holes: `уточнить у поставщика` | `задано` |
+| Screw for the rod | 8 | 4 per rod, at most 14.5 into the board; confirm with the rod model | `рассчитано` |
+| Roller set per door | 4 | 2 upper and 2 lower rollers with screws, for the open profile | `рассчитано` |
+| Assembly screw for the middle rails | 16 | 2 per rail; the roller set holds only the screws of the top and bottom rail | `рассчитано` |
+| Стопор нижний | 4 | 1 per door | `рассчитано` |
+| Стопор верхний | 2 | For the two middle doors | `рассчитано` |
+| Зажим для шлегеля | 16 | 4 per door | `рассчитано` |
 | Plastic pads under verticals and П-06 | by site | 5 nominal; 4.6 under П-06, because its 0.4 edging is not deducted | `принято` |
 
 ---
@@ -236,46 +253,50 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | Item | Value | Origin |
 |---|---|---|
 | Number of doors | 4 | `задано` |
-| System | Aristo СТАНДАРТ, vertical profile C | `задано`; profile `принято` |
+| System | TANDEM «Стандарт», open vertical profile, silver | `принято`: replaces the Aristo СТАНДАРТ you gave (`задано`), **needs your approval** |
 | Tracks | 2, doors alternating between them | `принято`: every section opens fully |
 | Filling | ЛДСП 10, two middle rails, three equal panels | `задано` |
 | Шлегель | Yes | `принято`: seals against dust and softens closing |
 
-**Formulas** from the [Aristo catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 20 (printed p. 19). All results are nominal.
+**Formulas** from the [TANDEM catalogue](https://mebelre.ru/upload/iblock/b49/97pk57yb09mbeihq9702wznnrusd0oe6.pdf): «Стандарт», open profile, 4 alternating doors with шлегель, no soft-close, PDF p. 7; filling ЛДСП 10, PDF p. 8. All results are nominal.
 
 | Size | Formula | Result |
 |---|---|---|
 | Opening width Lпр | 2600 − 2 × 16 | 2568 |
 | Opening height Нпр | smallest a + smallest b at the door line (9.1) | 2460 |
 | Track length | Lпр | 2568 |
-| Door height | Нпр − 45 | 2415 |
+| Door height | Нпр − 40 | 2420 |
 | Door width, 4 alternating, with шлегель | (Lпр + 65) / 4 = 658.25 | 658 |
-| Horizontal rail length | Lдв − 51 | 607 |
-| Panel width, ЛДСП 10 | Lдв − 36 | 622 |
-| Panel height, all three together | Ндв − 57 − 2 × 9 | 2340 |
-| Each panel, 12 pcs | 2340 / 3 | 780 |
+| Horizontal rail length | Lдв − 52 | 606 |
+| Panel width, ЛДСП 10 | Lдв − 37 | 621 |
+| Panel height, all three together | Ндв − 58 − 2 × 9 | 2344 |
+| Each panel, 12 pcs | 2344 / 3, rounded down | 781 |
 
 **Part numbers** (`принято`)
 
-| No. | Part | Length or size | Pcs | Aristo article |
-|---|---|---|---|---|
-| Д-01 | Вставка двери-купе, ЛДСП 10 | 780 × 622, décor vertical | 12 | – |
-| Д-02 | Профиль вертикальный C | 2415 | 8 | AS0731 |
-| Д-03 | Рамка верхняя | 607 | 4 | AS0720 |
-| Д-04 | Рамка нижняя | 607 | 4 | AS0721 |
-| Д-05 | Рамка средняя | 607 | 8 | AS0640 |
-| Н-01 | Направляющая верхняя | 2568 | 1 | AS0713 |
-| Н-02 | Направляющая нижняя | 2568 | 1 | AS0504 |
+| No. | Part | Length or size | Pcs | Bought as | Pieces from one bar |
+|---|---|---|---|---|---|
+| Д-01 | Вставка двери-купе, ЛДСП 10 | 781 × 621, décor vertical | 12 | Sheet 2750 × 1830, 2 pcs | – |
+| Д-02 | Профиль вертикальный открытый | 2420 | 8 | Bar 5400, 4 pcs | 2 |
+| Д-03 | Рамка верхняя | 606 | 4 | Bar 6000, 1 pc | 9 |
+| Д-04 | Рамка нижняя | 606 | 4 | Bar 6000, 1 pc | 9 |
+| Д-05 | Рамка средняя, with a screw | 606 | 8 | Bar 6000, 1 pc | 9 |
+| Н-01 | Направляющая верхняя | 2568 | 1 | Bar 3000, 1 pc | 1 |
+| Н-02 | Направляющая нижняя | 2568 | 1 | Bar 3000, 1 pc | 1 |
 
-**Maker's limits** (PDF p. 19)
+The shop gives no article numbers for these profiles, so they are ordered by name and link (section 12).
+
+**Maker's limits** (PDF p. 7)
 
 | Limit | Maker | This design |
 |---|---|---|
-| Height | up to 3200 | 2415 |
-| Width | 500 to 1500 | 658 |
-| Weight | up to 100 kg | about 21 kg, estimated on the high side |
-| Height to width | 4:1 at most, 3:1 advised | 3.67:1, so within the limit but slimmer than advised |
-| Full-height 8 or 10 mm board | not recommended | avoided by the two rails |
+| Height | up to 2750 | 2420 |
+| Width | 500 to 1300 | 658 |
+| Weight | up to 35 kg, from the shop card of the roller set | about 21 kg, estimated on the high side |
+| Height to width | TANDEM gives none; the [Aristo catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 19, allows 4:1 and advises 3:1 | 3.68:1, so slimmer than advised |
+| Full-height 8 or 10 mm board | not recommended by Aristo, same page | avoided by the two rails |
+
+**Стопоры and шлегель clips.** Lower stops for every door, upper ones only for the two middle doors, 4 clips per door: [TANDEM kitting instruction](https://mebelre.ru/upload/iblock/dff/c3qegcjtdf1vepitdzf7vjad618y59is.pdf), p. 2. Stops, clips, шлегель and middle-rail screws in the estimate are made by others; try them on a piece of the profile before ordering (section 10, item 7).
 
 **Full opening, by section.** Four doors: 710, 710, 550, 550, all complete. With three doors the first hanging section would open by only 263 of 550.
 
@@ -294,8 +315,8 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | Б-02 | Floor and ceiling | Corner brackets on the inside | 2 + 2 | `принято` |
 | Б-02 | Rear wall | Corner brackets on the inside | 3 | `принято`: this panel takes the impact of the doors |
 | ХДФ | Rear wall | Mounting adhesive, before the verticals go up | – | `принято` |
-| Верхняя направляющая | Concrete ceiling | Screws and dowels, packed level | per maker | `уточнить у поставщика` |
-| Нижняя направляющая | Floor | Double-sided tape | – | Aristo recommendation, PDF p. 25 |
+| Верхняя направляющая | Concrete ceiling, solid only | Nail plugs 6×40 in holes Ø6, 50 deep, packed level | 6: 50 from the ends, at most 500 apart | `принято` |
+| Нижняя направляющая | Floor | Double-sided tape | – | `принято`: advised for Aristo tracks ([catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 25); confirm for TANDEM |
 
 Brackets: 3 × 6 + 4 + 3 = 25.
 
@@ -305,11 +326,20 @@ Brackets: 3 × 6 + 4 + 3 = 25.
 
 **Front line.** The front edges of the стойки stand on one straight line, parallel to that floor line, 348 forward of the most protruding point of the glued ХДФ: 347 of panel and 1 free. The front edges of Б-01 and Б-02 are 100 ± 5 ahead of it. Where the wall falls back, the gap stays behind the стойки. `принято`: the shelves are 347 deep as well, so a стойка pushed into a hollow of the wall would leave the shelf in front of its neighbours.
 
-**Packers under brackets.** The screw of a bracket sits 15 from its corner. At the floor the panel stands on 5, so the screw is 10 from the end of the panel. Where the gap is larger, a packer as thick as the difference (gap − 5; at the rear wall, the whole gap) goes between the bracket and the building, and the screw stays 10 from the end. At most 16; beyond that, stop. The dowel must be longer by the packer, and at the rear wall also by the 3 of ХДФ, so that it still sits at full depth in the wall. `принято`: without it the screw comes out of the board at a gap of 15.
+**Packers under brackets.** The screw of a bracket sits 20 from its corner. At the floor the panel stands on 5, so the screw is 15 from the end of the panel. Where the gap is larger, a packer as thick as the difference (gap − 5; at the rear wall, the whole gap) goes between the bracket and the building, and the screw stays 15 from the end. At most 16; beyond that, stop. `принято`: without a packer the screw comes out of the board at a gap of 20.
 
-**Dowel holes of Б-01.** Position is settled, diameter is not: Ø8 is for the reference dowel. Drill and countersink them only after the dowel is chosen (section 10, item 5). The heads must sit flush, or the caps do not close.
+**Holes for the bracket dowels.** Ø8, 60 deep, measured from the floor, the ceiling or the face of the ХДФ. The dealer's card asks for 45, but without a packer the 6×60 screw goes 58.5 deep and would hit the bottom. The 6×60 is long enough with packers up to 13; thicker ones, up to 16, need a 6×70. `принято`
 
-**Dowel strength.** The calculation uses fischer SXR 8×80 T as a reference: 990 N in tension, only in concrete at least 100 thick ([load table](https://www.bespoakinteriors.co.uk/wp-content/uploads/2021/10/fischer-SXR-frame-fixing-wall-plug-screw-load-ratings-2.pdf)). The most loaded rear-wall dowel needs 451 N. Solid brick gives 570, perforated brick only 170. The supplier may offer an equal dowel.
+**Dowel holes of Б-01.** Position is settled; Ø8 is for the DuoXpand 8×80 T of the estimate. Drill and countersink them only after the left wall has been examined and the dowel is confirmed (section 10, item 5). The heads must sit flush, or the caps do not close.
+
+**Dowel strength.** The most loaded rear-wall dowel needs 451 N. `рассчитано`
+
+| Dowel | Concrete | Solid brick | Perforated brick | Source |
+|---|---|---|---|---|
+| Б-01: fischer DuoXpand 8×80 T | 1390 N in tension, 4230 N in shear, from 80 thick | 860 N | 210 N | [fischer load table](https://fiproductmedia.azureedge.net/media/Load%20Tables/Load%20Tables%20fischer/LT_DUOXPAND_EN.pdf) |
+| Brackets: Sormat NAT 8×40, screw 6×60 | 700 N | 600 N | no value | [dealer's card](https://srrf.ru/product/9640075008/); the maker's page did not open, so `уточнить у поставщика` |
+
+A rear wall of perforated or hollow brick needs another dowel: neither of these reaches 451 N there.
 
 **Height chain of a vertical:** 5 pads + 2450 panel + 5 gap = 2460. `принято`: 5 below keeps the board off a wet floor and takes up its slope; 5 above lets the panel stand up. The gap above Б-02 is visible, so it is closed with sealant up to 5 and with a décor strip, cut in the workshop to the measurement, above that.
 
@@ -333,7 +363,8 @@ Evenly spread. These figures go on the drawings.
 - **Loads:** ГОСТ 19882-91 with amendment 1, 1.6 ([text](https://files.stroyinf.ru/Data2/1/4294833/4294833545.htm)) tests book shelves with 120 даН/м², linen shelves with 60 and clothes rods with 30 даН/м. Here that is 30.1 kg on shelves 1 to 3, 15.1 kg on shelves 4 and 5, 11.7 kg on П-05 and 9.2 kg on a rod. The standard holds the load for 7 days (8.5); this design keeps to the limit over years. These are engineering values, not a certificate.
 - **Calculation:** thin plate on its real supports, `model/plate.py`, own weight included (700 kg/m³, `принято`), E = 1600 MPa. That modulus is the minimum for type Р2 boards over 13 and up to 20 mm: [ГОСТ 10632-2014, 4.4.2 and table 4](https://sveza.ru/upload/iblock/7a1/1hy6v8sebwrhl9v7p9qg5ynghp53m3by.pdf). The board must therefore be type Р2.
 - **Long-term column:** the new value × 3.25, from a creep factor of 2.25 for structural chipboard types P4 and P5 in dry rooms ([EN 1995-1-1, table 3.2](https://www.phd.eng.br/wp-content/uploads/2015/12/en.1995.1.1.2004.pdf)). Applying it to furniture board is an extrapolation (`принято`). Real use, with shelves partly empty, gives less.
-- **Rod:** sellers list 300 mm pull-out rods at anywhere from 3 to 20 kg, so the lower of 10 kg and the maker's rating applies. With the rod pulled out and fully loaded, the shelf dips by about 0.9 for that moment.
+- **Полкодержатели:** the maker allows 10 kg per pair. The most loaded pair carries 9.4 kg (П-03). П-04 in section 3 puts 11.5 kg on its left end; two brackets take the rest. `рассчитано`
+- **Rod:** sellers list 300 mm pull-out rods at anywhere from 3 to 20 kg, so the lower of 10 kg and the maker's rating applies. With the rod pulled out and fully loaded, the shelf dips by about 0.9 for that moment. The rod of the estimate (SKM 1779) is sold without a rating.
 
 ---
 
@@ -356,6 +387,7 @@ Evenly spread. These figures go on the drawings.
 | Five shelves on the left | Sketch: five bold lines, and the replacement line drawn about 280 above the floor on the printed page |
 | Front ribs on П-02 to П-04, middle rib on П-05 | You, 2026-12-24: fix A in `model/feasibility.md` |
 | 30 kg on shelves 1 to 3, 12 kg on П-05 | You, 2026-12-24, from the ГОСТ 19882-91 test loads |
+| Products in stock in Chelyabinsk, or an analogue; estimate with links and prices | You, 2026-12-24 |
 | Product number ШК-2612-01 | `принято`, 2026-12-24: year, month, order in the month |
 | Wardrobe tight to the left wall | You, round 3. The separate vertical line on the sketch is taken to be the wall |
 
@@ -385,7 +417,7 @@ Set the laser horizontal at about 1 m. At each point measure down to the floor (
 | Mezzanine clear height = smallest a + smallest b − 1976 | 484 | No panel; note it on the drawing |
 | Check before unpacking, with panels already cut to length Lв: smallest a + smallest b at least Lв + 8 | 2458 | Lower: stop. The sum at a single point is not enough, because floor and ceiling can slope together |
 | Same check: smallest a + largest b at most Lв + 25; at X = 2592, smallest a + b there at most Lв + 20 | 2475; 2470 | Higher: stop. Ceiling brackets with packers up to 16; the gap above Б-02. At the first measurement a larger difference means asking the designer, because all verticals have one length |
-| Door height = smallest a + smallest b at 410 − 45 | 2415 | Doors, only after assembly. Both tracks are straight, so a slope takes height away although a + b stays the same |
+| Door height = smallest a + smallest b at 410 − 40 | 2420 | Doors, only after assembly. Both tracks are straight, so a slope takes height away although a + b stays the same |
 | Largest minus smallest a at 410, over 2 | – | Not a stop for the body. The bottom track needs levelling: section 10, item 7 |
 | Pads under each vertical = 5 + (its a − smallest a) | 5 | Pads only |
 | Shelf heights and drilling | unchanged | – |
@@ -438,8 +470,8 @@ Check with nominal values: (2600 − 80 − 1100) / 2 = 710.
 | Question | Answer | Why it matters |
 |---|---|---|
 | Rear wall material (concrete, block, brick, plasterboard) | | Dowel type |
-| Left concrete partition: thickness | | The reference dowel needs at least 100 |
-| Ceiling: bare slab, stretch or plasterboard; hollow slab or solid | | Top track and brackets need concrete |
+| Left concrete partition: thickness | | The DuoXpand dowel needs at least 80 |
+| Ceiling: bare slab, stretch or plasterboard; hollow slab or solid | | Brackets need concrete; the nail plugs of the top track need it solid |
 | Wiring, pipes, sockets or switches behind or above the wardrobe | | Drilling, cut-outs in the ХДФ |
 | Floor covering, and is the floor heated | | Whether brackets may be screwed down |
 | Skirting and cornice: height, thickness, can they be removed | | Must be removed, or the panels notched |
@@ -456,13 +488,14 @@ None of these changes a panel size in section 4, except where section 9 gives th
 | No. | Question | Who answers | What it blocks | Default until answered |
 |---|---|---|---|---|
 | 1 | Closed 2026-12-24: ribs added to all twelve undivided shelves, see section 4 | – | – | – |
-| 2 | Board brand and décor codes, 16 and 10 mm | You and the client | Ordering boards; check thickness by 9.4. Sheets must be at least 2470 long. The cutting layouts are drawn for 2750 × 1830 and need at least 2738 of its length: any other sheet needs a new layout | – |
-| 3 | Полкодержатель model: distance from hole axis to shelf underside, drilling depth | Workshop | Drilling Б-01, С-01, С-02. Not cutting | – |
-| 4 | Pull-out rod: article, load rating, hole spacing. Closed length 302 or less, as in section 3 (331 is the room there, but 29 of it is the reserve to the doors) | Supplier | Marking П-04, load label | Rating: the lower of 10 kg and the maker's |
-| 5 | Dowels and screws for concrete and for the rear wall: type, depth, load (needed: section 6). For Б-01 also the hole diameter in the panel, the head and the cap | Supplier, after 9.5 | Fixing on site; drilling the 6 dowel holes of Б-01. Not cutting | `уточнить у поставщика` |
-| 6 | Is the 2024 Aristo catalogue still current? A dealer site mentions a revision dated 08.12.2026 | Supplier | Ordering doors | Formulas in section 5 |
-| 7 | Offset of the bottom track from the top track; height adjustment of the rollers; how to level the bottom track when the floor at the door line is out by more than 2 (it is only taped down); how the стопоры are fixed, and whether a roller can pass over them | Supplier | Installing doors | `уточнить у поставщика` |
+| 2 | Décor, 16 and 10 mm: the client has not chosen it. Board type Р2 is to be shown by its quality passport | You and the client; supplier | Ordering boards and edging; check thickness by 9.4. Sheets must be at least 2470 long. The cutting layouts are drawn for the sheets of section 12: any other sheet needs a new layout | «Бодега светлый» D1441 in the estimate |
+| 3 | Closed 2026-12-24: полкодержатель Boyard P101ZN.56, see section 4 | – | – | – |
+| 4 | Pull-out rod SKM 1779: load rating, hole spacing; the shop shows neither. Closed length 302 or less, as in section 3 (331 is the room there, but 29 of it is the reserve to the doors) | Supplier | Marking П-04, load label | Rating: the lower of 10 kg and the maker's |
+| 5 | Do the chosen dowels suit the walls, and does the supplier confirm the 700 N of the NAT 8×40? DuoXpand comes to order: stock to be asked | Supplier, after 9.5 | Buying the dowels; drilling the 6 dowel holes of Б-01. Not cutting | Dowels of section 6 |
+| 6 | TANDEM «Стандарт» instead of Aristo СТАНДАРТ: do you and the client accept it? | You and the client | Ordering doors. Not cutting | TANDEM |
+| 7 | Offset of the bottom track from the top track; height adjustment of the rollers; how to level the bottom track when the floor at the door line is out by more than 2 (it is only taped down); tape or screws for it. Do the стопоры, clips and middle-rail screws of other makers fit the TANDEM profiles, and can a roller pass over a stop? Is the price of the шлегель per metre? | Supplier; trial on a piece of profile | Ordering and installing doors | `уточнить у поставщика` |
 | 8 | Does the rest of the Stage 1 document (variants A and B) contradict four board doors? The caption on page 5 says both variants share the same filling, so they probably differ in the doors | You | Ordering doors. Not cutting | Doors as in section 5 |
+| 9 | Corner bracket: thickness and hole positions of a bought sample. The 20 from the corner was read from the shop's photo | Workshop | Buying the brackets, drilling them up to Ø6.5 | 20 |
 
 ---
 
@@ -485,24 +518,53 @@ Added 2026-12-24 with the first issue of the assembly instruction and the worksh
 | Right-angle check on the floor | 900 / 1200 / 1500, ±1 | `принято` | 3 : 4 : 5; reaches 1400 from the rear wall. In a narrower hallway 600 / 800 / 1000, ±0.5 |
 | Left corner: gap at the end of a square with sides of 450 | 5 | `принято` | 9.3. Taken up with packers; nothing is trimmed |
 | Thickest packer under a bracket | 16 | `принято` | Section 6. This one is in the model (`br_pack_max`) |
-| Door zone, front line of the стойки to the front edge of Б-01 and Б-02 | 100 ± 5 | `принято` | The top track with its setback needs 82.5 |
+| Door zone, front line of the стойки to the front edge of Б-01 and Б-02 | 100 ± 5 | `принято` | The top track with its setback needs 81 |
 | Free behind the shelves, at the most protruding point of the ХДФ | 1 | `принято` | Shelves and стойки are both 347 deep, so without it nothing is free |
 | Overall size | ±5 | `принято` | ГОСТ 16371-2014, 5.2.1, table 1: over 2000 to 3150, ±5 |
 | Просвет of a section | +1/-0 while the panels are set; ±1 at the final check | `принято` | A просвет under nominal does not let the shelf in. Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened |
 | Marking, height of a panel against the base line | ±1 | `принято` | As close as a pencil line on a laser beam can be drawn and read with a tape |
 | Out of plumb over 2 m | 2 | `принято` | About one line of the bubble on a 2 m level; more shows as a wedge beside the closed door |
 | Shelf out of level over its length | 1 | `принято` | A longer slope shows against the straight front edge of the стойка |
-| Diagonals between the corners of Б-01 and Б-02 differ by | 3 | `принято` | Not measured floor to ceiling, because a floor that slopes by 5 alone gives 3.5. A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier |
+| Diagonals between the corners of Б-01 and Б-02 differ by | 3 | `принято` | Not measured floor to ceiling, because a floor that slopes by 5 alone gives 3.5. A door of 2420 can still be set straight with its rollers; their travel is to be confirmed by the supplier |
 | Top track out of level; door gap uneven | 2 | `принято` | The rollers can still even out the doors; ГОСТ 16371-2014, 5.2.2 allows gaps up to 2 at doors |
 | Force to slide a door | 3 даН | `принято` | ГОСТ 16371-2014, 5.2.30, table 3: force to slide a door, at most 3.0 даН |
 | Cutting, any part except shelf length | ±0.5 | `принято` | Usual for a panel saw; shelves are cut +0/-0.5, because a long shelf pushes the стойки apart (section 4) |
 | Position of a hole | ±0.3 | `принято` | check.py joins holes that are up to 0.3 apart, so a larger error may keep a конфирмат from entering |
-| Depth of the hole for the dowels of Б-01, from the face of the panel | 90 or more | `уточнить у поставщика` | fischer SXR 8×80 T: least drill hole depth for through fixing, measured from the face of the panel. ([maker](https://www.fischer-international.com/en/products/frame-fixings/frame-fixing-sxr/frame-fixing-sxr-with-countersunk-head/503000-sxr-8-x-80-t)) |
+| Depth of the hole for the dowels of Б-01, from the face of the panel | 90 or more | `принято` | fischer DuoXpand 8×80 T: least drill hole depth for through fixing, measured from the face of the panel ([maker](https://www.fischer-international.com/en/products/frame-fixings/frame-fixing-duoxpand/frame-fixing-duoxpand-with-countersunk-head-screw/562149-duoxpand-8-x-80-t)) |
+| Nail plug of the top track, hole | Ø6 × 50 | `принято` | DILWIS 6×40: the plug and 10 for dust. Solid concrete only |
 | Pilot hole for a 3.5 screw, diameter | Ø2.5 | `принято` | Smaller than the 3.5 thread, so the screw still bites; keeps the ЛДСП from swelling |
-| Pilot hole, depth | 10 | `принято` | Shorter than the 14 the screw needs, so the tip still cuts and the drill cannot break through a 16 board |
+| Pilot hole, depth | 10 | `принято` | Shorter than the 14.5 the screw needs, so the tip still cuts and the drill cannot break through a 16 board |
 | Distance between beads of adhesive on the ХДФ | 300 | `принято` | Holds the ХДФ flat between beads. The instructions on the tube have priority |
 | First bead from the edge | 50 | `принято` | Keeps adhesive from being pressed out into the joint between two sheets |
 | Largest distance between fixings of the top track | 500 | `принято` | Lower end of the 500 to 600 in the Petrovich guide, until the supplier answers |
 | First fixing from the end of the track | 50 | `принято` | Far enough from the end not to tear the profile; the supplier may give another value |
 | Doors on the rear track | 1 and 3 | `принято` | Agrees with the order of hanging: rear doors first. The supplier's drawing may ask for the opposite |
 | Reserve when ordering edging and small fasteners | 10 % | `принято` | For trimming, lost and spoiled pieces; always rounded up |
+
+---
+
+## 12. Products and prices
+
+Products, links, prices, shops and stock are kept in `model/prices.json` and nowhere else. `docgen/estimate.py` takes the quantities from the model and builds «Смета»; the two documents and the 3D page read the same lines. Every price is the one on the shop's page on 2026-12-24. The prices and the stock change daily: check them on the day of ordering.
+
+| Stage | Sum, ₽ | Origin |
+|---|---|---|
+| Body: boards, edging, fasteners, hardware | 17 889.88 | `рассчитано` |
+| Consumables for the site | 1 959.00 | `рассчитано` |
+| Doors and tracks, second stage | 24 003.22 | `рассчитано` |
+| **All materials** | **43 852.10** | `рассчитано` |
+
+Labour, delivery and tools are not in it: there are no rates for them. The shop's own price list for sawing, edging and drilling is shown in the workbook for information only.
+
+**Shops:** СКМ-Мебель (boards, edging, TANDEM profiles, small hardware), Боярд Челябинск (stops, clips, шлегель, screws), Лемана ПРО (brackets, dowels, adhesives, pads), Крепком (the DuoXpand dowels, to order, about 2026-12-28).
+
+**Assumptions of the quantities**
+
+| Number | Value | Origin | Why |
+|---|---|---|---|
+| Bead of adhesive on the ХДФ | Ø5 | `принято` | Gives 646 ml, three tubes of 280 with the reserve; the instructions on the tube have priority |
+| Pads under each vertical and each П-06 | 2 | `принято` | Front and rear |
+| Pads in a pack of 5 mm pads | 5 | `принято` | Taken from the weight; the shop's page does not give the number |
+| Шлегель, unit of the price | metre | `принято` | The shop's page does not name the unit |
+
+**Working décor:** Swiss Krono D1441 «Бодега светлый», because the same décor is in stock in 16 and in 10 mm. The edging «Бодега светлая» is made by another firm: compare it with the board before buying. Other décors with both thicknesses are listed in the workbook.

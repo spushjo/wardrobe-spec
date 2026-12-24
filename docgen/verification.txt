@@ -1,31 +1,32 @@
 Numbers read from the finished documents, compared with model/params.json
 
 OK    Cut list: sizes, quantities, edging, grain, holes                                     181 compared    0 different
-OK    Doors and tracks: sizes, articles, formulas                                            32 compared    0 different
+OK    Doors and tracks: sizes, bars, formulas                                                32 compared    0 different
 OK    Edging in metres                                                                        9 compared    0 different
-OK    Sheet layout, measured on the drawings: sizes, saw cut, trim, all parts               759 compared    0 different
+OK    Sheet layout, measured on the drawings: sizes, saw cut, trim, all parts               760 compared    0 different
 OK    Drilling tables: every hole, face, Ø, depth, countersink                              132 compared    0 different
 OK    Drilling drawings: hole positions measured on paper                                   385 compared    0 different
 OK    Ribs on shelves                                                                        10 compared    0 different
-OK    Order lists: hardware, boards, door system                                             44 compared    0 different
+OK    Order lists: quantities, products, links, prices, sums                                362 compared    0 different
+OK    «Смета.xlsx»: the same quantities, prices, links and total                            149 compared    0 different
 OK    Labels: one for every part, number, size, count                                       389 compared    0 different
 OK    Parts list: sizes and quantities                                                       64 compared    0 different
-OK    Hardware list and the sum of all steps                                                165 compared    0 different
+OK    Hardware list and the sum of all steps                                                198 compared    0 different
 OK    Shelf heights, widths, acceptance limits                                               33 compared    0 different
 OK    Rod length, everywhere it is named                                                      4 compared    0 different
 OK    Allowed loads on the client's page                                                      6 compared    0 different
 OK    Инструкция по сборке: every dimension = length on paper × scale                       372 compared    0 different
-OK    Инструкция по сборке: text inside the frame of its drawing                           2183 compared    0 different
-OK    Инструкция по сборке: numbers in text and tables found in the model                   596 compared    0 different
+OK    Инструкция по сборке: text inside the frame of its drawing                           2202 compared    0 different
+OK    Инструкция по сборке: numbers in text and tables found in the model                   604 compared    0 different
 OK    Инструкция по сборке: no letters printed over each other                                1 compared    0 different
-OK    Инструкция по сборке: every number of text and drawings stands in the PDF             194 compared    0 different
-OK    Производственная спецификация: every dimension = length on paper × scale              386 compared    0 different
-OK    Производственная спецификация: text inside the frame of its drawing                  1429 compared    0 different
-OK    Производственная спецификация: numbers in text and tables found in the model          381 compared    0 different
+OK    Инструкция по сборке: every number of text and drawings stands in the PDF             229 compared    0 different
+OK    Производственная спецификация: every dimension = length on paper × scale              388 compared    0 different
+OK    Производственная спецификация: text inside the frame of its drawing                  1337 compared    0 different
+OK    Производственная спецификация: numbers in text and tables found in the model          509 compared    0 different
 OK    Производственная спецификация: no letters printed over each other                       1 compared    0 different
-OK    Производственная спецификация: every number of text and drawings stands in the PDF    186 compared    0 different
+OK    Производственная спецификация: every number of text and drawings stands in the PDF    308 compared    0 different
 
 Whole numbers below 100 in running text are not traced: almost any of them could be found in the model by chance.
 In tables, steps and drawings they are compared like the others.
 
-7942 comparisons, 0 differences.  model/check.py: 79 passed, 0 failed, 8 open.
+8665 comparisons, 0 differences.  model/check.py: 84 passed, 0 failed, 7 open.
