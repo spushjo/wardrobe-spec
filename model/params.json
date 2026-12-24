@@ -248,5 +248,47 @@
     }
   },
 
+  "documents": {
+    "note": "Numbers that only the two documents need. build.py and check.py do not read this block; docgen/ does. Listed in SPEC.md, section 11.",
+    "team": {
+      "people": {"value": 2, "origin": "принято", "note": "A 2450 panel is raised and held by two"},
+      "hours_body": {"value": 9, "origin": "принято", "note": "My estimate for two people and 34 steps, not a measured time. Correct it after the first wardrobe"},
+      "hours_doors": {"value": 3, "origin": "принято", "note": "My estimate for two people and 7 steps, not a measured time"}
+    },
+    "site_check": {
+      "room_h_low": {"value": 2, "origin": "принято", "note": "Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little"},
+      "room_h_high": {"value": 10, "origin": "принято", "note": "The gap above Б-02 becomes too wide to close with sealant or a strip"},
+      "width_need": {"value": 2605, "origin": "принято", "note": "SPEC 9.2"},
+      "level_dev": {"value": 15, "origin": "принято", "note": "SPEC 9.1: largest minus smallest a, or b"},
+      "rear_dev": {"value": 15, "origin": "принято", "note": "SPEC 9.3"},
+      "corner_len": {"value": 450, "origin": "принято", "note": "SPEC 9.3: square, 450 along each side"},
+      "corner_dev": {"value": 5, "origin": "принято", "note": "Gap at the end of the square that can still be trimmed off Б-01"}
+    },
+    "tolerances": {
+      "tol_overall": {"value": 5, "origin": "принято", "note": "ГОСТ 16371-2014, 5.2.1, table 1: over 2000 to 3150, ±5"},
+      "tol_gap": {"value": 1, "origin": "принято", "note": "Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened"},
+      "tol_mark": {"value": 1, "origin": "принято", "note": "As close as a pencil line on a laser beam can be drawn and read with a tape"},
+      "tol_plumb": {"value": 2, "origin": "принято", "note": "About one line of the bubble on a 2 m level; more shows as a wedge beside the closed door"},
+      "level_len": {"value": 2, "origin": "принято", "note": "Length of that level, m"},
+      "tol_shelf": {"value": 1, "origin": "принято", "note": "A longer slope shows against the straight front edge of the стойка"},
+      "tol_diag": {"value": 3, "origin": "принято", "note": "A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier"},
+      "tol_track": {"value": 2, "origin": "принято", "note": "The rollers can still even out the doors; ГОСТ 16371-2014, 5.2.2 allows gaps up to 2 at doors"},
+      "door_force": {"value": 3, "origin": "принято", "note": "ГОСТ 16371-2014, 5.2.30, table 3: force to slide a door, at most 3.0 даН"},
+      "cut_tol": {"value": 0.5, "origin": "принято", "note": "Usual for a panel saw; shelves are cut +0/-0.5, because a long shelf pushes the стойки apart (SPEC section 4)"},
+      "hole_tol": {"value": 0.3, "origin": "принято", "note": "check.py joins holes that are up to 0.3 apart, so a larger error may keep a конфирмат from entering"}
+    },
+    "work": {
+      "an_h2": {"value": 90, "origin": "уточнить", "note": "fischer SXR 8×80 T: least drill hole depth for through fixing, measured from the face of the panel. https://www.fischer-international.com/en/products/frame-fixings/frame-fixing-sxr/frame-fixing-sxr-with-countersunk-head/503000-sxr-8-x-80-t"},
+      "pilot_d": {"value": 2.5, "origin": "принято", "note": "Smaller than the 3.5 thread, so the screw still bites; keeps the ЛДСП from swelling"},
+      "pilot_depth": {"value": 10, "origin": "принято", "note": "Shorter than the 14 the screw needs, so the tip still cuts and the drill cannot break through a 16 board"},
+      "glue_step": {"value": 300, "origin": "принято", "note": "Holds the ХДФ flat between beads. The instructions on the tube have priority"},
+      "glue_edge": {"value": 50, "origin": "принято", "note": "Keeps adhesive from being pressed out into the joint between two sheets"},
+      "track_step": {"value": 500, "origin": "принято", "note": "Lower end of the 500 to 600 in the Petrovich guide, until the supplier answers"},
+      "track_end": {"value": 50, "origin": "принято", "note": "Far enough from the end not to tear the profile; the supplier may give another value"},
+      "rear_doors": {"value": 0, "origin": "принято", "note": "Which entry of 'tracks' is the rear track: doors 1 and 3 run at the back"},
+      "reserve": {"value": 10, "origin": "принято", "note": "For trimming, lost and spoiled pieces; always rounded up"}
+    }
+  },
+
   "fixes": {}
 }

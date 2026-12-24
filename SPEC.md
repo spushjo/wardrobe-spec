@@ -448,3 +448,40 @@ None of these changes a panel size in section 4, except where section 9 gives th
 | 6 | Is the 2024 Aristo catalogue still current? A dealer site mentions a revision dated 08.12.2026 | Supplier | Ordering doors | Formulas in section 5 |
 | 7 | Offset of the bottom track from the top track; height adjustment of the rollers | Supplier | Installing doors | `уточнить у поставщика` |
 | 8 | Does the rest of the Stage 1 document (variants A and B) contradict four board doors? The caption on page 5 says both variants share the same filling, so they probably differ in the doors | You | Ordering doors. Not cutting | Doors as in section 5 |
+
+---
+
+## 11. Numbers added by the documents
+
+Added 2026-12-24 with the first issue of the assembly instruction and the workshop specification. **Not yet approved.** The design does not depend on them: `model/build.py` and `model/check.py` do not read this block (`documents` in `model/params.json`).
+
+| Number | Value | Origin | Why |
+|---|---|---|---|
+| People | 2 | `принято` | A 2450 panel is raised and held by two |
+| Time for the body, first visit | 9 h | `принято` | My estimate for two people and 34 steps, not a measured time. Correct it after the first wardrobe |
+| Time for the doors, second visit | 3 h | `принято` | My estimate for two people and 7 steps, not a measured time |
+| Room lower than nominal: stop beyond | 2 | `принято` | Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little |
+| Room higher than nominal: stop beyond | 10 | `принято` | The gap above Б-02 becomes too wide to close with sealant or a strip |
+| Free width needed for 2600 | 2605 | `принято` | 9.2 |
+| Floor or ceiling out of level: stop beyond | 15 | `принято` | 9.1: largest minus smallest a, or b |
+| Rear wall out of line: stop beyond | 15 | `принято` | 9.3 |
+| Left corner: gap at the end of a square with sides of 450 | 5 | `принято` | 9.3. A larger gap can no longer be trimmed off Б-01 |
+| Overall size | ±5 | `принято` | ГОСТ 16371-2014, 5.2.1, table 1: over 2000 to 3150, ±5 |
+| Просвет of a section | ±1 | `принято` | Shelves are cut +0/-0.5; a wider просвет pulls the стойки out of plumb when the конфирматы are tightened |
+| Marking, height of a panel against the base line | ±1 | `принято` | As close as a pencil line on a laser beam can be drawn and read with a tape |
+| Out of plumb over 2 m | 2 | `принято` | About one line of the bubble on a 2 m level; more shows as a wedge beside the closed door |
+| Shelf out of level over its length | 1 | `принято` | A longer slope shows against the straight front edge of the стойка |
+| Diagonals of the door opening differ by | 3 | `принято` | A door of 2415 can still be set straight with its rollers; their travel is to be confirmed by the supplier |
+| Top track out of level; door gap uneven | 2 | `принято` | The rollers can still even out the doors; ГОСТ 16371-2014, 5.2.2 allows gaps up to 2 at doors |
+| Force to slide a door | 3 даН | `принято` | ГОСТ 16371-2014, 5.2.30, table 3: force to slide a door, at most 3.0 даН |
+| Cutting, any part except shelf length | ±0.5 | `принято` | Usual for a panel saw; shelves are cut +0/-0.5, because a long shelf pushes the стойки apart (section 4) |
+| Position of a hole | ±0.3 | `принято` | check.py joins holes that are up to 0.3 apart, so a larger error may keep a конфирмат from entering |
+| Depth of the hole for the dowels of Б-01, from the face of the panel | 90 or more | `уточнить у поставщика` | fischer SXR 8×80 T: least drill hole depth for through fixing, measured from the face of the panel. ([maker](https://www.fischer-international.com/en/products/frame-fixings/frame-fixing-sxr/frame-fixing-sxr-with-countersunk-head/503000-sxr-8-x-80-t)) |
+| Pilot hole for a 3.5 screw, diameter | Ø2.5 | `принято` | Smaller than the 3.5 thread, so the screw still bites; keeps the ЛДСП from swelling |
+| Pilot hole, depth | 10 | `принято` | Shorter than the 14 the screw needs, so the tip still cuts and the drill cannot break through a 16 board |
+| Distance between beads of adhesive on the ХДФ | 300 | `принято` | Holds the ХДФ flat between beads. The instructions on the tube have priority |
+| First bead from the edge | 50 | `принято` | Keeps adhesive from being pressed out into the joint between two sheets |
+| Largest distance between fixings of the top track | 500 | `принято` | Lower end of the 500 to 600 in the Petrovich guide, until the supplier answers |
+| First fixing from the end of the track | 50 | `принято` | Far enough from the end not to tear the profile; the supplier may give another value |
+| Doors on the rear track | 1 and 3 | `принято` | Agrees with the order of hanging: rear doors first. The supplier's drawing may ask for the opposite |
+| Reserve when ordering edging and small fasteners | 10 % | `принято` | For trimming, lost and spoiled pieces; always rounded up |
