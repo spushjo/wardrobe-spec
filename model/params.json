@@ -1,0 +1,252 @@
+{
+  "about": {
+    "order": "Шкаф-купе 2600 × 2460 × 450",
+    "spec": "SPEC.md, revision 2, 2026-12-24",
+    "product_no": {"value": "ШК-2612-01", "origin": "принято", "note": "Marked on every part beside the part number (ГОСТ 16371-2014, 5.4.4). Year, month, order in the month; change it here if the company numbers orders differently"},
+    "units": "mm, kg, N, MPa",
+    "axes": "X right from the left concrete wall; Y forward from the rear wall; Z up from the finished floor",
+    "origin": {
+      "задано": "given in the brief, on the sketch or in the interview",
+      "рассчитано": "computed; the entry holds the formula, not a typed number",
+      "принято": "engineering assumption, reason in the note",
+      "замерить": "nominal until measured on site",
+      "уточнить": "placeholder; the supplier's document decides"
+    },
+    "rule": "This file is the only place where a size is changed. build.py and check.py read it; nothing is edited in the generated files."
+  },
+
+  "site": {
+    "note": "Site-measurement sheet, SPEC section 9. null = not measured, nominal value is used.",
+    "room_h_min": null,
+    "door_line_h_min": null,
+    "width_min": null,
+    "rear_gap_b01": null,
+    "rear_gap_b02": null,
+    "t_white": null,
+    "t_decor": null,
+    "door_opening_w": null
+  },
+
+  "sizes": {
+    "overall": {
+      "W": {"value": 2600, "origin": "задано, замерить", "note": "Width, габарит"},
+      "H": {"value": 2460, "origin": "задано, замерить", "note": "Floor to ceiling"},
+      "D": {"value": 450, "origin": "задано", "note": "Depth, габарит, doors included"},
+      "H_door_line": {"value": 2460, "origin": "задано, замерить", "note": "Floor to ceiling at the door line, 410 from the rear wall"},
+      "r_b01": {"value": 0, "origin": "замерить", "note": "How far the rear wall falls back behind Б-01"},
+      "r_b02": {"value": 0, "origin": "замерить", "note": "The same behind Б-02"}
+    },
+    "boards": {
+      "t_w": {"value": 16, "origin": "задано", "note": "White ЛДСП"},
+      "t_d": {"value": 16, "origin": "задано", "note": "Décor ЛДСП, Б-02"},
+      "t_hdf": {"value": 3, "origin": "задано", "note": "ХДФ back"},
+      "t_door": {"value": 10, "origin": "задано", "note": "Door panels"},
+      "t_p01": {"value": 16, "origin": "задано", "note": "Shelf П-01"},
+      "t_p02": {"value": 16, "origin": "задано", "note": "Shelf П-02"},
+      "t_p03": {"value": 16, "origin": "задано", "note": "Shelf П-03"},
+      "t_p04": {"value": 16, "origin": "задано", "note": "Shelf П-04"},
+      "t_p05": {"value": 16, "origin": "задано", "note": "Shelf П-05"}
+    },
+    "widths": {
+      "L_right": {"value": 550, "origin": "задано", "note": "Sections 3 and 4, просвет"},
+      "L_left": {"formula": "(W - 4*t_w - t_d - 2*L_right) / 2", "origin": "рассчитано", "note": "Sections 1 and 2, просвет. 710 was given; the formula is the rule in SPEC 9.2 and returns 710 at nominal sizes"},
+      "L_left_min": {"value": 650, "origin": "принято", "note": "SPEC 9.2: below this, stop and ask the designer"}
+    },
+    "heights": {
+      "pad": {"value": 5, "origin": "принято", "note": "Pads: keep the board off a wet floor, take up the slope"},
+      "gap_top": {"value": 5, "origin": "принято", "note": "Lets a panel stand up under the ceiling"},
+      "z_mezz": {"value": 1960, "origin": "задано", "note": "Underside of the mezzanine shelves"},
+      "hang_clear": {"value": 1100, "origin": "задано", "note": "Hanging space, просвет"},
+      "z_upper": {"formula": "z_mezz - hang_clear - t_p05", "origin": "рассчитано", "note": "Underside of the upper shelf, sections 3 and 4"},
+      "gaps_total": {"formula": "z_mezz - 3*t_p01 - 2*t_p02", "origin": "рассчитано", "note": "Sum of the six gaps below the mezzanine, sections 1 and 2"},
+      "gap_base": {"formula": "floor(gaps_total / 6)", "origin": "рассчитано", "note": "Whole-millimetre gap; the remainder goes to gaps 4 and 5"},
+      "gap_extra": {"formula": "(gaps_total - 6*gap_base) / 2", "origin": "рассчитано", "note": "Added to gap 4 and to gap 5, so that all П-07 are the same length"},
+      "H_vert": {"formula": "H - pad - gap_top", "origin": "рассчитано", "note": "Length of all verticals and of the ХДФ (SPEC 9.1: smallest a + smallest b - 10)"}
+    },
+    "depths": {
+      "track_top_d": {"value": 81.5, "origin": "принято", "note": "Top track AS0713, Aristo catalogue 2024, PDF p. 7"},
+      "track_top_h": {"value": 40, "origin": "принято", "note": "Same drawing"},
+      "track_bot_d": {"value": 62.8, "origin": "принято", "note": "Bottom track AS0504, same page"},
+      "track_bot_h": {"value": 8, "origin": "принято", "note": "Same drawing"},
+      "track_reserve": {"value": 18.5, "origin": "принято", "note": "Mounting tolerance"},
+      "track_setback": {"value": 1, "origin": "принято", "note": "Track sits 1 behind the front edges of the боковины"},
+      "door_zone": {"formula": "track_top_d + track_reserve", "origin": "рассчитано", "note": "100"},
+      "B_shelf": {"formula": "D - t_hdf - door_zone", "origin": "рассчитано", "note": "Depth of shelves, стойки and centre supports"}
+    },
+    "edges": {
+      "e_main": {"value": 2, "origin": "принято", "note": "Front edges; deducted from the cutting size"},
+      "e_thin": {"value": 0.4, "origin": "принято", "note": "Other visible or floor-side edges; not deducted (SPEC section 4)"}
+    },
+    "strips": {
+      "strip_h_l": {"value": 60, "origin": "принято", "note": "Height of Ц-01, sections 1 and 2"},
+      "strip_h_r": {"value": 70, "origin": "рассчитано", "note": "Height of Ц-02, sections 3 and 4. With 60, П-04 passes or fails depending on where the rod is screwed on"},
+      "strip_gap": {"value": 5, "origin": "принято", "note": "Gap at each end of a strip, so it never jams"},
+      "strips_p02": {"value": [["rear", "below"], [10, "below"]], "origin": "задано", "note": "Rear: interview, round 2. Front: fix A, approved 2026-12-24. Entry: [front face of the strip from the shelf's front edge, or 'rear', or 'mid'; side of the shelf]"},
+      "strips_p03": {"value": [["rear", "below"], [10, "below"]], "origin": "задано", "note": "Same"},
+      "strips_p04": {"value": [["rear", "below"], [10, "above"]], "origin": "задано", "note": "Rear: calculation. Front: fix A; on top, because the rod slides out underneath"},
+      "strips_p05": {"value": [["mid", "below"]], "origin": "задано", "note": "Fix A"}
+    },
+    "hdf": {
+      "hdf_gap": {"value": 2, "origin": "принято", "note": "Joint between ХДФ sheets, on the middle of each стойка; half of it at each end"}
+    }
+  },
+
+  "joints": {
+    "confirmat": {
+      "cf_core": {"value": 5, "origin": "принято", "note": "Ø in the end; Häfele step drill 001.22.485"},
+      "cf_shank": {"value": 7, "origin": "принято", "note": "Ø through; same document"},
+      "cf_head": {"value": 10, "origin": "принято", "note": "Ø countersink; same document"},
+      "cf_L": {"value": 50, "origin": "задано", "note": "Конфирмат 7×50"},
+      "cf_over": {"value": 2, "origin": "принято", "note": "Blind hole deeper than the screw, room for dust. SPEC asks for at least 34"},
+      "cf_edge": {"value": 60, "origin": "принято", "note": "Axis from the front and from the rear edge: clear of the rib and of the полкодержатели"},
+      "strip_cf_inset": {"value": 50, "origin": "принято", "note": "First and last конфирмат from the end of a strip; the third is in the middle"}
+    },
+    "pin": {
+      "pin_d": {"value": 5, "origin": "задано", "note": "Полкодержатель Ø5"},
+      "pin_depth": {"value": 12, "origin": "уточнить", "note": "Depends on the model"},
+      "pin_off": {"value": 2.5, "origin": "уточнить", "note": "Hole axis below the shelf underside: a plain Ø5 pin. Depends on the model; fixes the drilling height"},
+      "pin_out": {"value": 10, "origin": "уточнить", "note": "How far the pin stands out of the panel"},
+      "pin_edge": {"value": 37, "origin": "принято", "note": "Axis from the front and from the rear edge of the shelf"}
+    },
+    "bracket": {
+      "br_leg": {"value": 25, "origin": "уточнить", "note": "Corner bracket 25 × 25 × 20, envelope"},
+      "br_w": {"value": 20, "origin": "уточнить", "note": "Same"},
+      "br_t": {"value": 2, "origin": "уточнить", "note": "Same"},
+      "br_hole": {"value": 15, "origin": "уточнить", "note": "Screw axis from the corner; one screw per leg"},
+      "scr_d": {"value": 3.5, "origin": "принято", "note": "Screw 3.5×16, longest that stays inside a 16 board through a 2 mm bracket"},
+      "scr_L": {"value": 16, "origin": "принято", "note": "Same"},
+      "br_extra_y": {"value": 250, "origin": "принято", "note": "Extra left-end bracket, from the shelf's front edge: near the rear, so it holds the shelf down when a rod is pulled out"},
+      "br_s4_y": {"value": [45, 300], "origin": "принято", "note": "Section 4 shelf brackets, from the shelf's front edge: near both edges, clear of the spare end holes at 60 and 287"},
+      "br_foot_y": {"value": 320, "origin": "принято", "note": "Foot of П-07, at the rear"},
+      "fix_floor_y": {"value": [80, 270], "origin": "принято", "note": "Floor and ceiling brackets, from the front edge of the стойки"},
+      "fix_rear_h": {"value": [1139, 2200], "origin": "принято", "note": "Rear-wall brackets of С-01 to С-03, from the bottom of the panel: same laser line as the dowels of Б-01, clear of every shelf and rib"},
+      "fix_rear_h_b02": {"value": [600, 1139, 2200], "origin": "принято", "note": "The same for Б-02"}
+    },
+    "anchor": {
+      "an_h": {"value": [150, 1139, 2200], "origin": "принято", "note": "Dowels of Б-01, from the bottom of the panel"},
+      "an_y": {"value": [100, 300], "origin": "принято", "note": "From the rear edge"},
+      "an_d": {"value": 8, "origin": "уточнить", "note": "Reference dowel fischer SXR 8×80 T; the supplier may offer an equal"},
+      "an_L": {"value": 80, "origin": "уточнить", "note": "Same"},
+      "an_embed": {"value": 50, "origin": "уточнить", "note": "Same: hnom"},
+      "an_wall_min": {"value": 100, "origin": "уточнить", "note": "Same: minimum concrete thickness hmin"},
+      "an_edge_min": {"value": 70, "origin": "уточнить", "note": "Same: smallest spacing and edge distance"},
+      "an_N": {"value": 990, "origin": "уточнить", "note": "Same: permissible tension in concrete C12/15 and better, N"},
+      "an_N_brick": {"value": 570, "origin": "уточнить", "note": "Same: solid brick, N"},
+      "an_N_weak": {"value": 170, "origin": "уточнить", "note": "Same: perforated brick, N; light-concrete block 260"},
+      "an_V": {"value": 1200, "origin": "уточнить", "note": "Same: recommended shear, 2016 sheet, footnote 5, N"},
+      "packer_max": {"value": 10, "origin": "принято", "note": "SPEC 9.3: left wall out of plumb by up to 10"}
+    },
+    "web_min": {
+      "web_min": {"value": 3, "origin": "принято", "note": "Smallest board left between a hole and a face, an edge or another hole. The usual 8 mm edge distance of a конфирмат leaves exactly 3 beside its Ø10 head"},
+      "skin_min": {"value": 1.5, "origin": "принято", "note": "Smallest board left under a blind hole"}
+    }
+  },
+
+  "hanging": {
+    "rod": {
+      "rod_L": {"value": 302, "origin": "уточнить", "note": "Longest closed length allowed by SPEC section 3"},
+      "rod_w": {"value": 60, "origin": "уточнить", "note": "Dealer listings for 300 mm rods: 50 to 60 wide"},
+      "rod_h": {"value": 90, "origin": "уточнить", "note": "Dealer listings: 50 to 90 high; the worst is used"},
+      "rod_travel": {"value": 270, "origin": "уточнить", "note": "Dealer listing, GTV WSD300-01B"},
+      "rod_screws": {"value": 4, "origin": "уточнить", "note": "Dealer listing: four screws from below"},
+      "rod_screw_y": {"value": [60, 270], "origin": "уточнить", "note": "Fixing points from the shelf's front edge, two at each"},
+      "rod_screw_dx": {"value": 20, "origin": "уточнить", "note": "Left and right of the rod axis"}
+    },
+    "clothes": {
+      "hanger_w": {"value": 450, "origin": "принято", "note": "Wide adult hanger"},
+      "hook_h": {"value": 80, "origin": "принято", "note": "Rod to the top of the garment"},
+      "garment_L": {"value": 850, "origin": "принято", "note": "Jackets and shirts"},
+      "garment_bottom": {"value": 30, "origin": "принято", "note": "Clear above the shelf"},
+      "garment_half": {"value": 40, "origin": "принято", "note": "Half the thickness of the front garment"},
+      "hook_inset": {"value": 10, "origin": "принято", "note": "Front hanger behind the rod's end stop"}
+    }
+  },
+
+  "doors": {
+    "doors": {
+      "n_doors": {"value": 4, "origin": "задано", "note": "Interview, round 1"},
+      "tracks": {"value": [0, 1, 0, 1], "origin": "принято", "note": "Track of each door, left to right"},
+      "n_rails": {"value": 2, "origin": "задано", "note": "Middle rails per door"},
+      "L_open": {"formula": "W - t_w - t_d", "origin": "рассчитано", "note": "Opening width"},
+      "dh_const": {"value": 45, "origin": "принято", "note": "Aristo 2024, PDF p. 20: Ндв = Нпр - 45"},
+      "dw_const": {"value": 65, "origin": "принято", "note": "Same: 4 alternating doors with шлегель, (Lпр + 65) / 4"},
+      "rail_const": {"value": 51, "origin": "принято", "note": "Same: Lгор = Lдв - 51"},
+      "fill_w_const": {"value": 36, "origin": "принято", "note": "Same: ЛДСП 10, Lнап = Lдв - 36"},
+      "fill_h_const": {"value": 57, "origin": "принято", "note": "Same: ЛДСП 10, Ннап = Ндв - 57"},
+      "mid_const": {"value": 9, "origin": "принято", "note": "Same: middle rail with a screw between two ЛДСП 10"},
+      "prof_d": {"value": 34, "origin": "принято", "note": "Vertical profile C, depth, PDF p. 7"},
+      "prof_w": {"value": 26, "origin": "принято", "note": "Vertical profile C, width, PDF p. 7"},
+      "door_h": {"formula": "H_door_line - dh_const", "origin": "рассчитано", "note": "Order only after the body stands"},
+      "door_w": {"formula": "floor((L_open + dw_const) / n_doors)", "origin": "рассчитано", "note": "658.25 rounded down"},
+      "rail_L": {"formula": "door_w - rail_const", "origin": "рассчитано", "note": "Horizontal rails"},
+      "fill_w": {"formula": "door_w - fill_w_const", "origin": "рассчитано", "note": "Door panel width"},
+      "fill_h": {"formula": "floor((door_h - fill_h_const - n_rails*mid_const) / (n_rails + 1))", "origin": "рассчитано", "note": "Door panel height, rounded down to 1 mm"}
+    },
+    "limits": {
+      "lim_h": {"value": 3200, "origin": "принято", "note": "Aristo 2024, PDF p. 19"},
+      "lim_w": {"value": [500, 1500], "origin": "принято", "note": "Same"},
+      "lim_kg": {"value": 100, "origin": "принято", "note": "Same"},
+      "lim_ratio": {"value": 4, "origin": "принято", "note": "Same: height to width, at most"},
+      "adv_ratio": {"value": 3, "origin": "принято", "note": "Same: recommended"},
+      "prof_kg_m": {"value": 1.2, "origin": "принято", "note": "Frame, rollers and screws per metre of profile; deliberately high, the catalogue gives no weights"}
+    }
+  },
+
+  "loads": {
+    "ratings": {
+      "q_p01": {"value": 30, "origin": "задано", "note": "kg per shelf. Raised from 25 on 2026-12-24 to the ГОСТ 19882-91 load for books"},
+      "q_p02": {"value": 15, "origin": "принято", "note": "kg per shelf, SPEC section 7"},
+      "q_p03": {"value": 15, "origin": "принято", "note": "Same"},
+      "q_p04": {"value": 10, "origin": "принято", "note": "Same, boxes"},
+      "q_p05": {"value": 12, "origin": "задано", "note": "Raised from 10 on 2026-12-24 to the ГОСТ 19882-91 load for linen"},
+      "q_rod": {"value": 10, "origin": "принято", "note": "Same, clothes on the rod; or the maker's rating if lower"}
+    },
+    "gost": {
+      "g_linen": {"value": 60, "origin": "принято", "note": "ГОСТ 19882-91 (Изм. 1), 1.6: shelves for linen, crockery and food, даН/м²"},
+      "g_books": {"value": 120, "origin": "принято", "note": "Same: shelves for books, даН/м²"},
+      "g_rod": {"value": 30, "origin": "принято", "note": "Same: clothes rods, даН/м"},
+      "sag_per_m": {"value": 5.0, "origin": "принято", "note": "ГОСТ 16371-2014, table 3 (5.2.30), mm per metre"}
+    },
+    "material": {
+      "E_table": {"value": [[13, 20, 1600], [20, 25, 1500]], "origin": "принято", "note": "ГОСТ 10632-2014, table 4, type Р2: over, up to, MPa (minimum)"},
+      "nu": {"value": 0.3, "origin": "принято", "note": "Poisson's ratio of particle board"},
+      "rho": {"value": 700, "origin": "принято", "note": "kg/m³; ГОСТ 10632-2014, table Б.1 gives 550 to 820"},
+      "rho_max": {"value": 820, "origin": "принято", "note": "Same table; used for door weight"},
+      "k_def": {"value": 2.25, "origin": "принято", "note": "Creep: EN 1995-1-1, table 3.2, particle board P4 and P5, dry rooms. Furniture board is an extrapolation"},
+      "f_face": {"value": 35, "origin": "принято", "note": "Screw withdrawal from the face, N per mm; ГОСТ 10632-2014, table Б.1, low end"},
+      "f_edge": {"value": 30, "origin": "принято", "note": "The same from the edge"},
+      "k_perm": {"value": 0.30, "origin": "принято", "note": "Strength under permanent load: EN 1995-1-1, table 3.1, P4 and P5, service class 1"},
+      "k_short": {"value": 0.85, "origin": "принято", "note": "Same, short-term load"},
+      "gam_M": {"value": 1.3, "origin": "принято", "note": "EN 1995-1-1, table 2.3"},
+      "gam_F": {"value": 1.5, "origin": "принято", "note": "Safety factor on loads"},
+      "g": {"value": 9.81, "origin": "принято", "note": "N/kg"}
+    },
+    "actions": {
+      "pull": {"value": 250, "origin": "принято", "note": "N, a person pulling hard on one стойка. ГОСТ 16371-2014, table 4 asks for at most 100 N on furniture over 2 m"},
+      "pull_z": {"value": 1900, "origin": "принято", "note": "Height of that pull"},
+      "dyn": {"value": 2, "origin": "принято", "note": "Factor for jerking a loaded rod"},
+      "pry": {"value": 2, "origin": "принято", "note": "Prying of a corner bracket on its dowel"},
+      "door_v": {"value": 0.5, "origin": "принято", "note": "m/s, a door thrown against Б-02"},
+      "door_stop": {"value": 3, "origin": "принято", "note": "mm over which шлегель and panel stop it"}
+    }
+  },
+
+  "logistics": {
+    "sheets": {
+      "sheet_w": {"value": [2750, 1830], "origin": "уточнить", "note": "White ЛДСП 16; common Russian format"},
+      "sheet_d": {"value": [2750, 1830], "origin": "уточнить", "note": "Décor ЛДСП 16"},
+      "sheet_door": {"value": [2750, 1830], "origin": "уточнить", "note": "Décor ЛДСП 10"},
+      "sheet_hdf": {"value": [2750, 1830], "origin": "уточнить", "note": "ХДФ 3"},
+      "trim": {"value": 10, "origin": "принято", "note": "Trimmed from every side of a sheet"},
+      "kerf": {"value": 4.4, "origin": "принято", "note": "Saw cut"}
+    },
+    "assembly": {
+      "tool_L": {"value": 250, "origin": "принято", "note": "Free length needed in line with a screw: bit, holder and drill"},
+      "tool_r": {"value": 12, "origin": "принято", "note": "Radius of the bit holder near the screw"},
+      "slide_in": {"value": 500, "origin": "принято", "note": "Shelves are slid in from the front"},
+      "raise_min": {"value": 5, "origin": "принято", "note": "Clearance wanted while a panel is being raised"}
+    }
+  },
+
+  "fixes": {}
+}
