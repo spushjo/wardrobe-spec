@@ -1,8 +1,18 @@
 # SPEC: шкаф-купе 2600 × 2460 × 450
 
-Design for this order. It overrides `brief.md`. Revision 4, 2026-12-24. Revision 2 is approved; the changes of revisions 3 and 4 below are **not approved yet**. Product number: **ШК-2612-01** (`принято`).
+Design for this order. It overrides `brief.md`. Revision 5, 2026-12-24. Revision 2 is approved; the changes of revisions 3, 4 and 5 below are **not approved yet**. Product number: **ШК-2612-01** (`принято`).
 
 All geometry lives in `model/params.json`; `python model/check.py` tests it and compares it with this document.
+
+**Changed in revision 5** (2026-12-24, assembly of the doors written out, section 5): no body panel, door size or order quantity of profiles changed.
+
+| Changed | Was | Now | Why |
+|---|---|---|---|
+| Vertical profiles of the doors | Д-02, 8 pcs | Д-02 left, 4 pcs, and Д-06 right, 4 pcs | The profile is asymmetric and gets two holes below and one above, so a left one cannot be used on the right. The bars and their number stay the same |
+| Holes in the vertical profiles | Not given | Table in section 5 | The workshop had no drilling pattern for the doors |
+| Bottom track | Offset asked from the supplier | Rear edges of both tracks in one plane, 18 behind the front edges of the боковины | Computed from the sections in the catalogue (3). A starting position: the plumb door on site decides |
+| Assembly screw of the middle rails | Boyard 12229, length unknown | TANDEM 6×35, to order | The maker's own screw, the same as in the roller set: [shop card](https://chelyabinsk.skm-mebel.ru/product/samorez_6kh35_dlya_profilya_tandem/). Doors and tracks cost 19.08 ₽ less (12) |
+| Second visit | 7 steps | 8 steps | Step 35 is new: the finished doors are checked before the first one is hung |
 
 **Changed in revision 4** (2026-12-24, products chosen in Chelyabinsk, section 12): no body panel changed its size.
 
@@ -126,6 +136,7 @@ Sum: 3 + 347 + 100 = 450.
 
 - The door zone holds a top track 80 deep and a bottom track 63 deep ([TANDEM catalogue](https://mebelre.ru/upload/iblock/b49/97pk57yb09mbeihq9702wznnrusd0oe6.pdf), PDF p. 3; the shop cards give 76 and 63, and the larger value is used).
 - The 20 reserve covers mounting tolerance and lets the track sit 1 behind the front edges of the боковины.
+- Along the depth the top track takes Y 369 to 449 and the bottom track Y 369 to 432 (`рассчитано`, from the middle of the channels traced in the same catalogue, PDF p. 4). The rollers of a plumb door then stand 0.2 and 0.6 from the middle of their grooves. The rollers run under the board, 8.35 from the rear face of the door, and not under the middle of its 34 depth: that is why the two tracks do not share a centre line.
 - Боковины Б-01 and Б-02 are the full 450 deep and close the ends of the door zone. The three стойки stop at the door zone.
 - Rod: closed length up to 302. In front of the rear rib there is 347 − 16 = 331, so 29 is left over. `рассчитано`
 - Any other door system must fit within the same 100. If it needs more, the 347 panels change and this spec must be reissued.
@@ -240,7 +251,7 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | Выдвижная торцевая штанга, 300 | 2 | Rating, closed length and holes: `уточнить у поставщика` | `задано` |
 | Screw for the rod | 8 | 4 per rod, at most 14.5 into the board; confirm with the rod model | `рассчитано` |
 | Roller set per door | 4 | 2 upper and 2 lower rollers with screws, for the open profile | `рассчитано` |
-| Assembly screw for the middle rails | 16 | 2 per rail; the roller set holds only the screws of the top and bottom rail | `рассчитано` |
+| Assembly screw 6×35 for the middle rails | 16 | 2 per rail. The roller set holds 4 more per door, for the top and bottom rail | `рассчитано` |
 | Стопор нижний | 4 | 1 per door | `рассчитано` |
 | Стопор верхний | 2 | For the two middle doors | `рассчитано` |
 | Зажим для шлегеля | 16 | 4 per door | `рассчитано` |
@@ -277,7 +288,8 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 | No. | Part | Length or size | Pcs | Bought as | Pieces from one bar |
 |---|---|---|---|---|---|
 | Д-01 | Вставка двери-купе, ЛДСП 10 | 781 × 621, décor vertical | 12 | Sheet 2750 × 1830, 2 pcs | – |
-| Д-02 | Профиль вертикальный открытый | 2420 | 8 | Bar 5400, 4 pcs | 2 |
+| Д-02 | Профиль вертикальный открытый, левый | 2420 | 4 | Bar 5400, 4 pcs together with Д-06 | 2: one Д-02 and one Д-06 |
+| Д-06 | Профиль вертикальный открытый, правый | 2420 | 4 | See Д-02 | – |
 | Д-03 | Рамка верхняя | 606 | 4 | Bar 6000, 1 pc | 9 |
 | Д-04 | Рамка нижняя | 606 | 4 | Bar 6000, 1 pc | 9 |
 | Д-05 | Рамка средняя, with a screw | 606 | 8 | Bar 6000, 1 pc | 9 |
@@ -286,17 +298,35 @@ Shelves on both sides of a стойка sit at the same heights, so a конфи
 
 The shop gives no article numbers for these profiles, so they are ordered by name and link (section 12).
 
+**Assembly in the workshop.** The doors are put together in the workshop and come finished on the second visit. The nine steps Д1 to Д9 are in «Производственная спецификация» and on the 3D page under «Дверь». Order and tools follow the 13 assembly drawings of the [catalogue](https://mebelre.ru/upload/iblock/b49/97pk57yb09mbeihq9702wznnrusd0oe6.pdf), PDF p. 10. One door takes three Д-01, one each of Д-02, Д-06, Д-03, Д-04 and two Д-05, eight assembly screws 6×35, two lower and two upper rollers, two adjusting screws, four clips and one lower стопор.
+
+**Holes in Д-02 and Д-06.** Drilled through the шлегель groove, 8.6 from the rear face: Ø6.5 through both walls, then Ø10 through the outer wall only. Both profiles get the same heights and are mirror images. Heights are measured from the lower end of the profile.
+
+| Hole | Height | Origin |
+|---|---|---|
+| Adjusting screw of the lower roller | 7.5 | Maker, PDF p. 9 and 10 |
+| Bottom rail | 40.5 | Maker, same |
+| Middle rail 1 | Ндв / 3 + 23.57, to the nearest 0.5: 830 | `рассчитано` |
+| Middle rail 2 | 2 × Ндв / 3 + 7.83, to the nearest 0.5: 1621 | `рассчитано` |
+| Top rail | 7.5 from the upper end | Maker, same |
+
+- The maker gives no height for the middle rails. It follows from the three equal boards and the seats of the rails, which were traced from the sections on PDF p. 3 and 4, where they are not dimensioned. With these holes 1.7 / 2 / 2.1 stay free above the boards; saw, drill and tracing may take 1.2 of it.
+- Both heights are calculated again for the measured opening and rounded to 0.5. Whole millimetres are too coarse: at one opening out of three they leave less than that 1.2 above a board.
+- Before any part is cut, 50 is cut from every bought profile and the seats are measured (step Д1). If one differs from the traced size by more than 0.5, the two middle heights are recalculated.
+- The adjusting screw needs a key of 4, the assembly screw a key of 5.
+- The upper assembly screws cannot be reached once the door hangs in the top track, so the frame is tightened and its diagonals are measured before that.
+
 **Maker's limits** (PDF p. 7)
 
 | Limit | Maker | This design |
 |---|---|---|
 | Height | up to 2750 | 2420 |
 | Width | 500 to 1300 | 658 |
-| Weight | up to 35 kg, from the shop card of the roller set | about 21 kg, estimated on the high side |
+| Weight | up to 35 kg, from the shop card of the roller set | 20.6 kg counted on the high side; about 15 kg expected from the sections of the profiles |
 | Height to width | TANDEM gives none; the [Aristo catalogue 2024](https://aristo.expert/upload/iblock/dd8/waqwbayyl599msdlsw17kg4649srmnk5/Katalog_ARISTO_Rus_2024_20_03_web.pdf), PDF p. 19, allows 4:1 and advises 3:1 | 3.68:1, so slimmer than advised |
 | Full-height 8 or 10 mm board | not recommended by Aristo, same page | avoided by the two rails |
 
-**Стопоры and шлегель clips.** Lower stops for every door, upper ones only for the two middle doors, 4 clips per door: [TANDEM kitting instruction](https://mebelre.ru/upload/iblock/dff/c3qegcjtdf1vepitdzf7vjad618y59is.pdf), p. 2. Stops, clips, шлегель and middle-rail screws in the estimate are made by others; try them on a piece of the profile before ordering (section 10, item 7).
+**Стопоры and шлегель clips.** Lower stops for every door, upper ones only for the two middle doors, 4 clips per door: [TANDEM kitting instruction](https://mebelre.ru/upload/iblock/dff/c3qegcjtdf1vepitdzf7vjad618y59is.pdf), p. 2. Stops, clips and шлегель in the estimate are made by others; try them on a piece of the profile before ordering (section 10, item 7).
 
 **Full opening, by section.** Four doors: 710, 710, 550, 550, all complete. With three doors the first hanging section would open by only 263 of 550.
 
@@ -493,9 +523,10 @@ None of these changes a panel size in section 4, except where section 9 gives th
 | 4 | Pull-out rod SKM 1779: load rating, hole spacing; the shop shows neither. Closed length 302 or less, as in section 3 (331 is the room there, but 29 of it is the reserve to the doors) | Supplier | Marking П-04, load label | Rating: the lower of 10 kg and the maker's |
 | 5 | Do the chosen dowels suit the walls, and does the supplier confirm the 700 N of the NAT 8×40? DuoXpand comes to order: stock to be asked | Supplier, after 9.5 | Buying the dowels; drilling the 6 dowel holes of Б-01. Not cutting | Dowels of section 6 |
 | 6 | TANDEM «Стандарт» instead of Aristo СТАНДАРТ: do you and the client accept it? | You and the client | Ordering doors. Not cutting | TANDEM |
-| 7 | Offset of the bottom track from the top track; height adjustment of the rollers; how to level the bottom track when the floor at the door line is out by more than 2 (it is only taped down); tape or screws for it. Do the стопоры, clips and middle-rail screws of other makers fit the TANDEM profiles, and can a roller pass over a stop? Is the price of the шлегель per metre? | Supplier; trial on a piece of profile | Ordering and installing doors | `уточнить у поставщика` |
+| 7 | Is the bottom track placed as in section 3? Travel of the adjusting screw, diameters of the rollers, height of the upper roller and thickness of its fork: the maker's documents give none of them. How to level the bottom track when the floor at the door line is out by more than 2 (it is only taped down); tape or screws for it. Do the стопоры and clips of other makers fit the TANDEM profiles, and can a roller pass over a stop? Is the price of the шлегель per metre? | Supplier; trial on a piece of profile | Ordering and installing doors | `уточнить у поставщика` |
 | 8 | Does the rest of the Stage 1 document (variants A and B) contradict four board doors? The caption on page 5 says both variants share the same filling, so they probably differ in the doors | You | Ordering doors. Not cutting | Doors as in section 5 |
 | 9 | Corner bracket: thickness and hole positions of a bought sample. The 20 from the corner was read from the shop's photo | Workshop | Buying the brackets, drilling them up to Ø6.5 | 20 |
+| 10 | Fit of the real door parts: board 10 in grooves traced as 9.5 to 10.1, head of the bought screw through Ø10 (9 is taken from another maker's screw), seats of the rails | Workshop: step Д1 on the samples, then one finished door | Drilling Д-02 and Д-06; doors 2 to 4 wait for door 1 | Sizes of section 5 |
 
 ---
 
@@ -507,7 +538,7 @@ Added 2026-12-24 with the first issue of the assembly instruction and the worksh
 |---|---|---|---|
 | People | 2 | `принято` | A 2450 panel is raised and held by two |
 | Time for the body, first visit | 9 h | `принято` | My estimate for two people and 34 steps, not a measured time. Correct it after the first wardrobe |
-| Time for the doors, second visit | 3 h | `принято` | My estimate for two people and 7 steps, not a measured time |
+| Time for the doors, second visit | 3 h | `принято` | My estimate for two people and 8 steps, not a measured time |
 | Room lower than nominal, by smallest a + smallest b: stop beyond | 2 | `принято` | Panels stand on 5 pads with 4.2 free when they are raised; a lower room leaves too little |
 | Room higher than nominal, smallest a + largest b: stop beyond | 15 | `принято` | A ceiling bracket would need a packer over 16 |
 | The same at Б-02: stop beyond | 10 | `принято` | The gap above Б-02 becomes too wide to close with sealant or a strip |
@@ -539,6 +570,15 @@ Added 2026-12-24 with the first issue of the assembly instruction and the worksh
 | Largest distance between fixings of the top track | 500 | `принято` | Lower end of the 500 to 600 in the Petrovich guide, until the supplier answers |
 | First fixing from the end of the track | 50 | `принято` | Far enough from the end not to tear the profile; the supplier may give another value |
 | Doors on the rear track | 1 and 3 | `принято` | Agrees with the order of hanging: rear doors first. The supplier's drawing may ask for the opposite |
+| Diagonals of one finished door differ by | 2 | `принято` | Leaves the vertical profiles 3.8 out of square over the height; one roller set 1 higher than the other makes them plumb again |
+| Height and width of a finished door | ±1 | `принято` | Two saw cuts of ±0.5 |
+| Lengths of the four rails of one door differ by | 0.3 | `принято` | They decide whether the vertical profiles are parallel |
+| Traced seat against the bought profile: recalculate beyond | 0.5 | `принято` | At least 1.7 is free above a board, saw and drill use 0.8 of it |
+| Sample cut from every bought profile | 50 | `принято` | Long enough to put the parts together by hand |
+| Depth stop on the Ø10 drill, from its tip | 10 | `принято` | Opens the outer wall and stays 6 short of the inner one, on which the screw head rests |
+| Top screws turned back for the fork of the upper roller | 2 to 3 turns | `принято` | The thickness of the fork is in no document |
+| Table for one door | 2600 × 900 | `принято` | Holds 2420 × 658 lying flat |
+| Lower end of a hanging door above the floor | 15 | `принято` | For the drawings only. The maker takes 40 off the opening and does not say how it is shared |
 | Reserve when ordering edging and small fasteners | 10 % | `принято` | For trimming, lost and spoiled pieces; always rounded up |
 
 ---
@@ -551,8 +591,8 @@ Products, links, prices, shops and stock are kept in `model/prices.json` and now
 |---|---|---|
 | Body: boards, edging, fasteners, hardware | 17 889.88 | `рассчитано` |
 | Consumables for the site | 1 959.00 | `рассчитано` |
-| Doors and tracks, second stage | 24 003.22 | `рассчитано` |
-| **All materials** | **43 852.10** | `рассчитано` |
+| Doors and tracks, second stage | 23 984.14 | `рассчитано` |
+| **All materials** | **43 833.02** | `рассчитано` |
 
 Labour, delivery and tools are not in it: there are no rates for them. The shop's own price list for sawing, edging and drilling is shown in the workbook for information only.
 

@@ -84,7 +84,7 @@ const JOBS = {
       for (const m of Batch.meshes) {
         const { position, bone } = m.geometry.attributes, kind = m.userData.kind;
         if (kind === 'holes') { const sets = {}; for (let i = 0; i < position.count; i += 3) (sets[owner[bone.getX(i)]] ||= new Set()).add(drawn(position, i, bone.getX(i)).map(c => c.toFixed(1)).join()); for (const [id, v] of Object.entries(sets)) r.discs[id] = [...v].map(q => q.split(',').map(Number)); }
-        if (['holes', 'lines', 'fade', 'fast', 'roller'].includes(kind)) continue;
+        if (['holes', 'lines', 'fade', 'fast'].includes(kind)) continue;
         for (let i = 0; i < position.count; i++) { const [lo, hi] = r.boxes[owner[bone.getX(i)]]; drawn(position, i, bone.getX(i)).forEach((c, k) => { lo[k] = Math.min(lo[k], c); hi[k] = Math.max(hi[k], c); }); }
       }
       r.fast = Fast.list.map(f => ({ kind: f.kind, at: [3, 11, 7].map(k => T[f.bone * W + k] * 1000), hosts: f.hosts, step: f.step, shop: !!f.shop }));
@@ -94,12 +94,19 @@ const JOBS = {
         UI.select(it.id);
         r.cards[it.no] = { no: txt('#no'), name: txt('#name'), size: txt('#size'), edges: [...document.querySelectorAll('#edges li')].map(e => e.textContent.trim()), edgesText: txt('#edges'), fix: txt('#fixings'), step: txt('.card') && it.step, cost: txt('#cost'), buy: goods('.card') };
       }
-      for (const s of D.steps) {
-        UI.setStep(s.no); S.t = S.plan.end; await wait();
-        const on = Fast.list.filter(f => f.step === s.no && !f.shop && T[f.bone * W + 13] > 0.5), n = {}; on.forEach(f => { n[f.kind] = (n[f.kind] || 0) + 1; });
-        r.steps.push({ title: txt('#title'), meta: ['#who', '#parts', '#fast', '#extra'].map(q => txt(q)).filter(Boolean).join(' '), tools: txt('#tools'), items: [...document.querySelectorAll('.do li')].map(e => e.textContent.replace(/\s+/g, ' ')), check: txt('#check'), stop: txt('#stop'), mistake: txt('#mistake'),
-          head: document.title, form: [...document.querySelectorAll('#form .form label')].map(e => e.textContent), fast: n, words: [...document.querySelectorAll('#fast button')].map(b => b.textContent), names: Object.fromEntries([...document.querySelectorAll('#fast button')].map(b => [b.dataset.kind, b.textContent])),
-          visible: [...items.values()].filter(i => T[i.bone * W + 13] > 0.5).map(i => i.id), dims: model.Overlay.log.filter(o => o.real !== undefined).map(o => o.text), given: s.dims.length });
+      const words = no => {
+        const on = Fast.list.filter(f => f.step === no && !f.shop && T[f.bone * W + 13] > 0.5), n = {}; on.forEach(f => { n[f.kind] = (n[f.kind] || 0) + 1; });
+        return { title: txt('#title'), meta: ['#who', '#parts', '#fast', '#extra'].map(q => txt(q)).filter(Boolean).join(' '), tools: txt('#tools'), items: [...document.querySelectorAll('.do li')].map(e => e.textContent.replace(/\s+/g, ' ')), check: txt('#check'), stop: txt('#stop'), mistake: txt('#mistake'),
+          head: document.title, form: [...document.querySelectorAll('#form .form label')].map(e => e.textContent), fast: n, names: Object.fromEntries([...document.querySelectorAll('#fast button')].map(b => [b.dataset.kind, b.textContent])),
+          visible: [...items.values()].filter(i => T[i.bone * W + 13] > 0.5).map(i => i.id), dims: model.Overlay.log.filter(o => o.real !== undefined).map(o => o.text) };
+      };
+      for (const s of D.steps) { UI.setStep(s.no); S.t = S.plan.end; await wait(); r.steps.push({ ...words(s.no), given: s.dims.length }); }
+      r.leaf = [];
+      for (const [i, s] of D.leaf.steps.entries()) {
+        UI.setLeaf(i + 1); S.t = S.plan.end; await wait(); await wait();
+        const w = words(s.no), parts = {}; for (const id of w.visible) parts[items.get(id).no] = (parts[items.get(id).no] || 0) + 1;
+        r.leaf.push({ ...w, meta: ['#who', '#parts', '#fast'].map(q => txt(q)).filter(Boolean).join(' '), extra: txt('#extra'), parts, norms: [...document.querySelectorAll('.norms dt')].map(e => [flat(e), flat(e.nextElementSibling)]) });
+        if (s.no === 'Д3') { document.querySelector('[data-view=front]').click(); await wait(); r.heights = words(s.no).dims; }
       }
       return r;
     }));
@@ -178,6 +185,31 @@ const JOBS = {
     await p.close2();
   },
 
+  /* the door that the workshop puts together, by touch */
+  async door() {
+    const p = await open('chromium', 'phone', { speed: 2.2 }), move = await fingers(p); let a, b;
+    const leaf = () => p.evaluate(() => ({ n: model.S.leaf, mode: model.S.mode, shown: [...model.items.values()].filter(i => i.fill > 0.5).map(i => i.id), room: model.S.gone, hash: location.hash }));
+    await p.tap('.seg [data-mode=door]'); await settle(p); b = await leaf(); check('«Дверь» opens step Д1 with samples only', b.mode === 'door' && b.n === 1 && b.shown.length === 5 && b.hash === '#door=1', b);
+    check('the wardrobe is out of the picture', b.shown.every(id => id.startsWith('Дверь 2/')) && b.room === 1, b);
+    check('the tape of the site steps is hidden', !(await p.locator('#tape').isVisible())); await shot(p, 'phone-door-1');
+    for (let i = 2; i <= 9; i++) {
+      await p.tap('#bar .main'); await p.waitForTimeout(320); if (i === 4 || i === 7) await snap(p, `phone-door-${i}-moving`); await settle(p); b = await leaf();
+      const lost = await p.evaluate(() => { const s = model.D.leaf.steps[model.S.leaf - 1], t = model.Overlay.log.map(o => o.text); return [...new Set(s.dims.map(d => d.pre || ''))].filter(k => !t.some(x => x.startsWith(k) && /\d$/.test(x))); });
+      check(`the button goes to step Д${i}, played to its end, sizes stand`, b.n === i && !lost.length && (await p.textContent('#title')).startsWith(`Шаг Д${i}.`), [b.n, lost]); await shot(p, `phone-door-${i}`);
+    }
+    a = await state(p); await move([[190, 180]], [[90, 210]]); await settle(p); b = await state(p); check('one finger turns the door', b.cam.th > a.cam.th + 0.2, [a.cam.th, b.cam.th]);
+    await p.locator('.leafs button').nth(6).tap(); await settle(p); check('the row of numbers opens a step', (await leaf()).n === 7);
+    await p.tap('#fast button'); await settle(p); check('a roller opens close up', (await state(p)).focus !== null && (await p.textContent('#cap')).includes('1 из 2'), await p.textContent('#cap')); await shot(p, 'phone-door-roller');
+    await p.locator('#cap .row button').nth(1).tap(); await settle(p); check('the second one follows', (await p.textContent('#cap')).includes('2 из 2')); await p.locator('#cap .row button').nth(2).tap(); await settle(p);
+    await p.locator('.leafs button').nth(3).tap(); await settle(p); await p.tap('#parts .pn'); await settle(p); check('a number in the text shows its part on this door', (await state(p)).sel === 'Дверь 2/2', (await state(p)).sel); await shot(p, 'phone-door-card');
+    await p.tap('#panel .tag .icon'); await settle(p); await p.locator('#ok').scrollIntoViewIfNeeded(); await p.tap('#ok'); await p.reload(); await p.waitForFunction(() => window.model); await settle(p); b = await leaf();
+    check('after a reload: the same step and its tick, the ticks of the site steps untouched', b.mode === 'door' && b.n === 4 && await p.getAttribute('#ok', 'aria-pressed') !== null && await p.evaluate(() => !Object.keys(localStorage).some(k => k.endsWith('/done'))), b);
+    check('nothing sticks out sideways', await p.evaluate(() => document.querySelector('#panel').scrollWidth <= document.querySelector('#panel').clientWidth));
+    await p.tap('.seg [data-mode=view]'); await settle(p); b = await leaf(); check('«Обзор» brings the wardrobe back', b.shown.length === await p.evaluate(() => model.items.size) && b.room === 0, [b.shown.length, b.room]);
+    await p.evaluate(() => model.UI.select('Дверь 3/3')); await settle(p); await p.locator('#toleaf').scrollIntoViewIfNeeded(); await p.tap('#toleaf'); await settle(p); check('the card of a door part leads to the step where it is put in', (await leaf()).n === 4 && (await leaf()).mode === 'door', await leaf());
+    await p.close2();
+  },
+
   /* desktop with a mouse */
   async desktop() {
     const p = await open('chromium', 'desk'), D = await doorData(p); let a, b;
@@ -210,7 +242,7 @@ const JOBS = {
 
   /* other screens and other engines */
   async screens() {
-    for (const s of ['land', 'small', 'tablet']) { const p = await open('chromium', s, { speed: 2 }); await shot(p, `${s}-overview`); await p.evaluate(() => model.UI.setStep(8)); await shot(p, `${s}-step-08`); const over = await p.evaluate(() => [...document.querySelectorAll('#top > *, #bar > *, #views')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map(e => e.id || e.className)); check(`${s}: nothing leaves the screen`, !over.length, over); await p.close2(); }
+    for (const s of ['land', 'small', 'tablet']) { const p = await open('chromium', s, { speed: 2 }); await shot(p, `${s}-overview`); await p.evaluate(() => model.UI.setStep(8)); await shot(p, `${s}-step-08`); await p.evaluate(() => model.UI.setLeaf(1)); await shot(p, `${s}-door-1`); const over = await p.evaluate(() => [...document.querySelectorAll('#top > *, #bar > *, #views')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map(e => e.id || e.className)); check(`${s}: nothing leaves the screen`, !over.length, over); await p.close2(); }
   },
   /* what makes a phone stutter, counted, not timed: so the answer does not depend on how busy this computer is */
   async speed() {
@@ -230,7 +262,10 @@ const JOBS = {
     await move([[190, 200]], [[80, 230]], 30); const t = await take();
     check('a finger turning the wardrobe: under 32 draw calls a frame', t.frames > 5 && t.draws / t.frames < 32, t);
     check('and the page is not measured again', !t.layouts, t);
-    const acts = [['step 8', () => model.UI.setStep(8)], ['a close-up', () => document.querySelector('#fast button').click()], ['step 3', () => model.UI.setStep(3)], ['step 33', () => model.UI.setStep(33)], ['step 36', () => model.UI.setStep(36)], ['the overview', () => model.UI.setMode('view')],
+    await p.evaluate(() => model.UI.setLeaf(9)); await settle(p); await take(); await move([[190, 200]], [[80, 230]], 30); const q = await take();
+    check('a finger turning the door: under 32 draw calls a frame, nothing uploaded', q.frames > 5 && q.draws / q.frames < 32 && !q.buffers && !q.pictures && !q.layouts, q);
+    await p.evaluate(() => model.UI.setMode('view')); await settle(p); await take();
+    const acts = [['step 8', () => model.UI.setStep(8)], ['a close-up', () => document.querySelector('#fast button').click()], ['step 3', () => model.UI.setStep(3)], ['step 33', () => model.UI.setStep(33)], ['step 37', () => model.UI.setStep(37)], ['door step 4', () => model.UI.setLeaf(4)], ['door step 3', () => model.UI.setLeaf(3)], ['door step 7', () => model.UI.setLeaf(7)], ['a roller close up', () => document.querySelector('#fast button').click()], ['the overview', () => model.UI.setMode('view')],
       ['a section', () => document.querySelector('.facade button[data-sec="3"]').click()], ['a rod', () => document.querySelector('[data-rod="3"]').click()], ['no doors', () => document.querySelector('#nodoors').click()], ['a part alone', () => { model.UI.select('С-02'); model.UI.isolate(true); }], ['back', () => { model.UI.isolate(false); model.UI.setMode('step'); model.UI.setMode('view'); }], ['taken apart', () => { const e = document.querySelector('#explode'); e.value = 100; e.dispatchEvent(new Event('input')); }]];
     for (const [name, f] of acts) { await p.evaluate(f); await settle(p); const r = await take(); check(`${name}: nothing is compiled, allocated or uploaded on the way`, r.frames > 0 && !r.shaders && !r.pictures && !r.buffers && r.draws / r.frames < 45, r); }
     await p.close2();
@@ -284,6 +319,11 @@ async function engine(name, size) {
 for (const size of ['phone', 'desk']) for (const [k, a, b] of [[1, 1, 14], [2, 15, 28], [3, 29, 41]]) JOBS[`${size}${k}`] = async () => {
   const p = await open('chromium', size, { speed: 2.2 }), n = await p.evaluate(() => model.D.steps.length);
   for (let i = a; i <= Math.min(k === 3 ? n : b, n); i++) { await p.evaluate(i => model.UI.setStep(i), i); await shot(p, `${size}-step-${String(i).padStart(2, '0')}`); check(`step ${i} played to its end`, await p.evaluate(i => model.S.step === i && model.S.t === model.S.plan.end, i)); }
+  await p.close2();
+};
+JOBS.desk4 = async () => {
+  const p = await open('chromium', 'desk', { speed: 2.2 });
+  for (let i = 1; i <= 9; i++) { await p.evaluate(i => model.UI.setLeaf(i), i); await shot(p, `desk-door-${i}`); check(`step Д${i} played to its end`, await p.evaluate(i => model.S.leaf === i && model.S.t === model.S.plan.end, i)); }
   await p.close2();
 };
 JOBS[job]().catch(e => out.checks.push([`job «${job}» finished`, false, String(e.message).slice(0, 700)])).finally(() => { out.ms = Date.now() - born; process.stdout.write(JSON.stringify(out)); process.exit(0); });

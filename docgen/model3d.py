@@ -20,6 +20,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import assembly  # noqa: E402
+import doorsteps  # noqa: E402
 import estimate  # noqa: E402
 import scene  # noqa: E402
 import stepfigs  # noqa: E402
@@ -27,6 +28,9 @@ import steps  # noqa: E402
 from canvas import num  # noqa: E402
 from scene import build, check  # noqa: E402
 from steps import BR, BRF, CF, DOW, DOWB, PIN, SCR  # noqa: E402
+
+ONE = 2                                                  # the door that the page puts together step by step: all four are alike, this one hangs in front
+STAND = 700                                              # how far in front of the wardrobe a finished door is looked over
 
 VIEWER = Path(__file__).resolve().parent / "viewer"
 TARGET = scene.ROOT / "out" / "Модель шкафа.html"
@@ -147,7 +151,7 @@ def fasteners(S, F, B):
                     x = d["box"][0][0] + 70 if d["no"] == n else d["box"][0][1] - 70
                     put("stopu", no, (x, y0 + (y1 - y0) * (0.25 if d["lane"] == 0 else 0.75), P["H"] - 6), (1, 0, 0), ["Н-01"])
         if fast.get("clip"):
-            frame = [(k, q) for k, q in enumerate(door_pieces(S)) if q["no"] == "Д-02"]
+            frame = [(k, q) for k, q in enumerate(door_pieces(S)) if q["no"] in ("Д-02", "Д-06")]
             for d in S["doors"]:
                 for k, q in frame:
                     left = q["box"][0][0] == 0
@@ -161,6 +165,7 @@ def fasteners(S, F, B):
             y0, y1 = M["tracks"]["top"][1]
             for i, x in enumerate(F.track_points()):
                 put("trackdow", no, (P["t_w"] + x, y0 + (y1 - y0) * (0.25 if i % 2 == 0 else 0.75), P["H"] - 1.4), (0, 0, 1), ["Н-01"], to="потолок")
+    leaf_fasteners(S, put)
     # ribs come from the workshop already screwed on
     for h in S["paired"]:
         if h["mate"]["inst"]["place"].startswith("strip"):
@@ -358,6 +363,9 @@ def step_dims(S, F, B, s):
             d.add("замер", (x, D - 40, 1060), (x, D - 40, 0), name=f"а{i + 1}").add("замер", (x, D - 40, 1060), (x, D - 40, H), name=f"б{i + 1}")
         lo, hi = pad, pad + P["H_vert"]              # corners of the panels: the floor may slope, the panels stand level
         d.add("замер", (x0, D, lo), (x1, D, hi), name="Д1", dash=True).add("замер", (x0, D, hi), (x1, D, lo), name="Д2", dash=True)
+    elif t.startswith("Осмотр"):                       # the finished door stands in front of the wardrobe
+        (x0, x1), (_, y), (z0, z1) = next(q for q in S["doors"] if q["no"] == ONE)["box"]
+        d.add("замер", (x0, y + STAND, z0), (x1, y + STAND, z1), pre="Д1 ", d=0, dash=True).add("замер", (x0, y + STAND, z1), (x1, y + STAND, z0), pre="Д2 ", d=0, dash=True)
     elif t.startswith("Верхняя направляющая"):
         b = M["tracks"]["top"]
         d.add("размер", (b[0][0], b[1][1], b[2][0]), (b[0][1], b[1][1], b[2][0]), (0, 0, -90))
@@ -374,25 +382,120 @@ def step_dims(S, F, B, s):
 # ---------------------------------------------------------------- doors
 
 def door_pieces(S):
-    """Frame and three panels of one door in its own frame: X from the left edge, Y and Z as in the room.
-    Lengths are the model's; how high the rails look is for the picture only (the catalogue gives sums, not heights)."""
-    P, (y0, y1) = S["P"], S["doors"][0]["box"][1]
-    dep, w, h, n = y1 - y0, P["door_w"], P["door_h"], P["n_rails"] + 1
-    low = P["fill_h_const"] * 0.72                   # share of the sum that lies under the lowest panel: picture only
-    rx = (w - P["rail_L"]) / 2
-    out = [("Д-02", "левый профиль", [(0, rx), (0, dep), (0, h)]), ("Д-02", "правый профиль", [(w - rx, w), (0, dep), (0, h)])]
-    px, py = (w - P["fill_w"]) / 2, (dep - P["t_door"]) / 2
-    lap = px and rx - px
-    zs = [low + i * (P["fill_h"] + P["mid_const"]) for i in range(n)]
-    for i, z in enumerate(zs):
-        out.append(("Д-01", ["нижняя вставка", "средняя вставка", "верхняя вставка"][i] if n == 3 else f"вставка {i + 1}", [(px, w - px), (py, py + P["t_door"]), (z, z + P["fill_h"])]))
-    ry = (dep - 26) / 2
-    rail = lambda no, nm, a, b: out.append((no, nm, [(rx, w - rx), (ry, dep - ry), (a, b)]))
-    rail("Д-04", "нижняя рамка", 0, low + lap)
-    for i, z in enumerate(zs[1:], 1):
-        rail("Д-05", f"средняя рамка {i}", z - P["mid_const"] - lap, z + lap)
-    rail("Д-03", "верхняя рамка", zs[-1] + P["fill_h"] - lap, h)
-    return [{"no": a, "name": b, "box": r3(c)} for a, b, c in out]
+    """Frame and panels of one door in its own frame: X from the left edge, Y from the rear face, Z from the lower end (build.leaf)."""
+    return [{"no": q["no"], "name": q["name"], "sec": q["sec"], "box": r3(q["box"])} for q in S["M"]["leaf"]["pieces"]]
+
+
+def leaf_fasteners(S, put):
+    """Rollers of all doors; screws only of the door that the page puts together: in the others they cannot be seen."""
+    P, L = S["P"], S["M"]["leaf"]
+    index = {}
+    for k, q in enumerate(L["pieces"]):
+        index.setdefault(q["no"], []).append(k)
+    W, H, rx, edge = P["door_w"], P["door_h"], P["prof_w"], P["prof_w"] - P["wall_in"][1]
+    for d in S["doors"]:
+        o = [d["box"][k][0] for k in range(3)]
+        at = lambda x, y, z: (o[0] + x, o[1] + y, o[2] + z)
+        name = lambda no, i=0: f"Дверь {d['no']}/{index[no][i]}"
+        if d["no"] == ONE:
+            for s in L["screws"]:
+                rail = 0 if s["to"] != "Д-05" else min(range(P["n_rails"]), key=lambda i: abs(L["mids"][i] - s["p"][2]))
+                put(doorsteps.SET if s["set"] else doorsteps.MID, "Д6", at(*s["p"]), s["d"], [name(s["no"]), name(s["to"], rail)], leaf=True)
+            for no, x, way in (("Д-02", edge, 1), ("Д-06", W - edge, -1)):
+                put(doorsteps.ADJ, "Д7", at(x, P["dr_y"], P["dr_low"]), (way, 0, 0), [name(no)], leaf=True)
+        for no, x, way in (("Д-02", 0, 1), ("Д-06", W, -1)):
+            put(doorsteps.LOW, "Д7", at(x + way * (rx + 1), L["rail_y"], 0), (0, 0, 1), [name("Д-04")], leaf=True, d1=[way, 0, 0], d2=[0, 0, 1])
+            put(doorsteps.UP, "Д8", at(x + way * edge, P["prof_d"] / 2, H), (0, 0, -1), [name(no)], leaf=True, d1=[way, 0, 0], d2=[0, 0, 1])
+
+
+def leaf_words(S):
+    """What holds each piece of a door, for its card."""
+    n, L = doorsteps.NAMES, S["M"]["leaf"]
+    k = Counter((s["no"], s["to"]) for s in L["screws"])
+    post = lambda no: [[n[doorsteps.SET], k[no, "Д-03"] + k[no, "Д-04"], "в Д-03 и Д-04"], [n[doorsteps.MID], k[no, "Д-05"], "в Д-05"], [n[doorsteps.ADJ], 1, "самое нижнее отверстие"], [n[doorsteps.UP], 1, "под верхним винтом"]]
+    rail = lambda no: k["Д-02", no] + k["Д-06", no]
+    return {"Д-02": post("Д-02"), "Д-06": post("Д-06"), "Д-03": [[n[doorsteps.SET], rail("Д-03"), "через Д-02 и Д-06"]], "Д-04": [[n[doorsteps.SET], rail("Д-04"), "через Д-02 и Д-06"], [n[doorsteps.LOW], 2, "внутри рамки"]],
+            "Д-05": [[n[doorsteps.MID], rail("Д-05") // S["P"]["n_rails"], "через Д-02 и Д-06"]]}
+
+
+def thin(loop, tol):
+    """The same closed outline with fewer points: none of the dropped ones lies further than tol from what is left."""
+    def run(p):
+        (x0, y0), (x1, y1) = p[0], p[-1]
+        n = math.hypot(x1 - x0, y1 - y0) or 1
+        far = [abs((x - x0) * (y1 - y0) - (y - y0) * (x1 - x0)) / n for x, y in p[1:-1]]
+        if not far or max(far) <= tol:
+            return [p[0], p[-1]]
+        i = far.index(max(far)) + 1
+        return run(p[:i + 1])[:-1] + run(p[i:])
+    a = min(range(len(loop)), key=lambda i: loop[i][0] + loop[i][1])
+    loop = loop[a:] + loop[:a]
+    b = max(range(len(loop)), key=lambda i: math.dist(loop[0], loop[i]))
+    return run(loop[:b + 1])[:-1] + run(loop[b:] + loop[:1])[:-1]
+
+
+def ridges(loop):
+    """Corners of the outline that are seen as an edge along the whole bar: sharp ones on its convex hull."""
+    def half(p):
+        h = []
+        for q in p:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (q[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (q[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(q)
+        return h[:-1]
+    p = sorted(set(map(tuple, thin(loop, 0.6))))
+    h = half(p) + half(p[::-1])
+    return [h[i] for i in range(len(h)) if turn(h[i - 1], h[i], h[(i + 1) % len(h)]) > math.radians(35)]
+
+
+def turn(a, b, c):
+    """How sharply an outline a, b, c turns at b."""
+    return abs((math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0]) + math.pi) % (2 * math.pi) - math.pi)
+
+
+def lips(loop):
+    """Edges of a groove in the face that is furthest from the panel: the brush goes there. The groove is 1 mm deep, without lines its side breaks up into dashes."""
+    far = max(a for a, _ in loop) - 0.15
+    return [loop[i] for i in range(len(loop)) if loop[i][0] > far and turn(loop[i - 1], loop[i], loop[(i + 1) % len(loop)]) > math.radians(60)]
+
+
+def section(loops, groove=False):
+    """A profile for the page: outline and cavities to be extruded, the lines at its ends, the edges along it."""
+    drawn = [thin(l, 0.12) for l in loops]
+    return {"loops": r3(drawn), "wire": r3([thin(l, 0.4) for l in loops]), "ridge": r3(sorted({tuple(min(drawn[0], key=lambda p: math.dist(p, q))) for q in ridges(loops[0])} | {tuple(q) for q in (lips(drawn[0]) if groove else [])}))}      # an edge lies on the surface that is drawn, or it would show in dashes
+
+
+def door_dims(S):
+    """What each step of the door is measured by. on: the piece the size belongs to; the page moves the size with it."""
+    P, L = S["P"], S["M"]["leaf"]
+    o = [next(d for d in S["doors"] if d["no"] == ONE)["box"][k][0] for k in range(3)]
+    at = lambda x, y, z: (o[0] + x, o[1] + y, o[2] + z)
+    k = {}
+    for i, q in enumerate(L["pieces"]):
+        k.setdefault(q["no"], []).append((f"Дверь {ONE}/{i}", q["box"]))
+    W, H, dep, rx = P["door_w"], P["door_h"], P["prof_d"], P["prof_w"]
+    out = [Dims() for _ in range(9)]
+    sizes = {n: v for n, v, _, _ in doorsteps.DoorFigs(S).sizes()}
+    for no, names in (("Д-04", "АБ"), ("Д-05", "ВГД"), ("Д-03", "ЕЖ")):
+        uid, b = k[no][0]
+        for i, n in enumerate(names):
+            z = b[2][0] if no != "Д-03" else b[2][1]
+            y, way = (b[1][1], 1) if i % 2 == 0 else (b[1][0], -1)
+            out[0].add("размер", at(b[0][1], y, z), at(b[0][1], y, z + sizes[n] * (1 if no != "Д-03" else -1)), (0, way * (9 + 7 * (i // 2)), 0), pre=n + " ", on=uid)
+    post, right = k["Д-02"][0][0], k["Д-06"][0][0]                              # heights of the holes in step Д3: the page draws them from the list of holes
+    rail = k["Д-05"][0]
+    face = rail[1][1][1]                                                        # the front of the rails stands back from that of the uprights
+    out[1].add("размер", at(0, dep, 0), at(0, dep, H), (-70, 0, 0), on=post).add("размер", at(rail[1][0][0], face, rail[1][2][0]), at(rail[1][0][1], face, rail[1][2][0]), (0, 0, -40), on=rail[0])
+    fx = (W - P["fill_w"]) / 2
+    out[3].add("размер", at(fx, face, rail[1][2][0]), at(rx, face, rail[1][2][0]), (0, 0, -9), on=rail[0])
+    for z in (0.03, 0.5, 0.97):
+        out[4].add("размер", at(0, dep, H * z), at(W, dep, H * z), on=post)
+    for n, (a, b) in enumerate(((0, H), (H, 0)), 1):
+        out[5].add("замер", at(0, dep, a), at(W, dep, b), pre=f"диаг. {n}: ", d=0, dash=True, on=post)
+    out[6].add("размер", at(W, dep, 0), at(W, dep, P["dr_low"]), (22, 0, 0), on=right)
+    out[7].add("размер", at(W, dep, H - P["dr_top"]), at(W, dep, H), (22, 0, 0), on=right)
+    out[8].add("размер", at(0, dep, H), at(W, dep, H), (0, 0, 60), on=post).add("размер", at(0, dep, 0), at(0, dep, H), (-70, 0, 0), on=post).add("размер", at(W, dep, 0), at(W, dep, H), (70, 0, 0), on=right)
+    return [d.rows for d in out]
 
 
 # ---------------------------------------------------------------- everything for the page
@@ -402,12 +505,17 @@ def data():
     F = stepfigs.Figs(S)
     B = Book(S, F)
     P, M, by, raw = S["P"], S["M"], S["byid"], S["raw"]
-    names = {**B.names, "trackdow": "дюбель-гвоздь для Н-01"}
+    names = {**B.names, "trackdow": "дюбель-гвоздь для Н-01", **doorsteps.NAMES}
     fast = fasteners(S, F, B)
     probe = Probe(S)
     rev = re.search(r"revision (\d+), (\d{4})-(\d\d)-(\d\d)", raw["about"]["spec"])
     rho = P["rho_max"]
     E = estimate.load(S, len(F.track_points()))
+    prof = P["_profiles"]
+    leaf_steps = doorsteps.data(doorsteps.DoorBook(S, E))
+    for s, rows in zip(leaf_steps, door_dims(S), strict=True):
+        s["dims"] = rows
+    room = lambda which: section([F.track_section(which)])
 
     def kg(no):
         """As in the parts table of the instruction: on the high side, shelves with their ribs."""
@@ -471,22 +579,23 @@ def data():
 
     t = M["tracks"]
     keep = ("W", "H", "D", "t_w", "t_hdf", "pad", "gap_top", "B_shelf", "H_vert", "L_open", "door_w", "door_h", "rod_L", "rod_w", "rod_h", "rod_travel", "cf_L", "cf_head", "pin_d", "pin_head", "pin_head_t", "pin_out",
-            "scr_d", "scr_L", "br_t", "br_leg", "br_w", "an_d", "an_L", "br_an_d", "br_an_L", "br_an_scr_d", "br_an_scr_L", "tr_an_d", "tr_an_L", "slide_in", "tol_diag", "tol_track", "e_main", "e_thin")
+            "scr_d", "scr_L", "br_t", "br_leg", "br_w", "an_d", "an_L", "br_an_d", "br_an_L", "br_an_scr_d", "br_an_scr_L", "tr_an_d", "tr_an_L", "as_d", "as_L", "as_head", "prof_w", "prof_d", "wall_in", "wall_out", "roll_body", "slide_in", "tol_diag", "tol_track", "e_main", "e_thin")
     return {
         "about": {"order": f"Шкаф-купе {num(P['W'])} × {num(P['H'])} × {num(P['D'])}", "product": P["_product"], "issue": f"Выпуск {raw['about']['issue']} от {rev[4]}.{rev[3]}.{rev[2]}, по SPEC, ред. {rev[1]}", "nominal": P["_nominal"], "status": assembly.status(P),
                   "visits": [[1, first_door - 1, "Выезд 1. Корпус"], [first_door, len(B.steps), "Выезд 2. Двери-купе"]]},
         "P": {k: r3(P[k]) for k in keep}, "base": B.base, "yf": M["yf"], "lift": max(P["strip_h_l"], P["strip_h_r"]) + P["pin_out"],
         "parts": parts, "inst": inst, "fast": fast, "names": names, "hardware": hardware, "steps": st, "dims": general_dims(S), "glue": glue,
         "key": {"mark": 1, "back": step("Приклейка"), "dowels": step("Крепление Б-01"), "rods": step("Две выдвижные"), "caps": step("Заглушки"), "form": step("Проверка корпуса"), "top": step("Верхняя направляющая"),
-                "bottom": step("Нижняя направляющая"), "plumb": step("Выставление"), "rear": step("Навеска дальних"), "front": step("Навеска ближних"), "adjust": step("Регулировка"), "final": step("Шлегель")},
+                "bottom": step("Нижняя направляющая"), "plumb": step("Выставление"), "rear": step("Навеска дальних"), "front": step("Навеска ближних"), "adjust": step("Регулировка"), "final": step("Шлегель"), "check": step("Осмотр")},
         "sections": [{"no": s, "x": r3(M["sec_x"][s]), "L": r3(M["sec_L"][s])} for s in (1, 2, 3, 4)],
         "verticals": [[u, r3(by[u]["box"][0])] for u in ("Б-01", "С-01", "С-02", "С-03", "Б-02")],
         "rods": [{"id": r["id"], "sec": r["section"], "x": r3(r["x"]), "box": r3(r["box"]), "shelf": r["shelf"], "step": step("Две выдвижные"), "where": f"секция {r['section']}, под антресольной полкой П-04",
                   "fast": joined(r["id"], fast, names, by)} for r in M["rods"]],
-        "tracks": {"top": {"box": r3(t["top"]), "profile": probe.take(F.track_top, probe), "fast": joined("Н-01", fast, names, by)},
-                   "bottom": {"box": r3(t["bottom"]), "profile": probe.take(F.track_bottom, probe), "lanes": r3(F.lanes()), "fast": joined("Н-02", fast, names, by)}},
+        "tracks": {"top": {"box": r3(t["top"]), **room("top"), "fast": joined("Н-01", fast, names, by)},
+                   "bottom": {"box": r3(t["bottom"]), **room("bottom"), "fast": joined("Н-02", fast, names, by)}},
         "doors": {"kg": math.ceil(S["door_kg"]), "list": [{"no": d["no"], "lane": d["lane"], "x": r3(d["box"][0][0]), "y": r3(d["box"][1]), "z": r3(d["box"][2][0])} for d in S["doors"]],
-                  "pieces": door_pieces(S), "open": opening, "lo": lo, "hi": hi},
+                  "pieces": door_pieces(S), "open": opening, "lo": lo, "hi": hi, "words": leaf_words(S), "holes": r3([[h["no"], h["y"], h["z"], h["out"], h["in"]] for h in S["M"]["leaf"]["holes"]])},
+        "leaf": {"door": ONE - 1, "stand": STAND, "probe": P["leaf_probe"], "steps": leaf_steps, "sections": {k: section(prof[k], k == "vert") for k in ("vert", "top", "low", "mid")}},
         "shop": {"date": E["date"], "total": estimate.money(E["total"]),
                  "stages": [[t, estimate.money(E["stage"][s]), [r["id"] for r in E["rows"] if r["stage"] == s]] for s, t in estimate.STAGES],
                  "goods": {r["id"]: {"name": r["name"], "art": r["art"], "shop": r["shop"], "url": r["url"], "price": estimate.money(r["price"]), "unit": r["unit"], "buy": estimate.count(r["buy"], r["unit"]), "sum": estimate.money(r["sum"]), "stock": r["stock"],

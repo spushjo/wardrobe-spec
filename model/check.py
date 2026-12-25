@@ -13,13 +13,13 @@ meet a hole or a surface there. The generator's list of joints is not used, only
 import json
 import sys
 from itertools import combinations
-from math import ceil, cos, hypot, sin, sqrt
+from math import ceil, cos, hypot, radians, sin, sqrt, tan
 
 sys.dont_write_bytecode = True
 import build  # noqa: E402
 from plate import Shelf  # noqa: E402
 
-# Numbers printed in SPEC.md, revision 4, typed here on purpose: the model must reproduce them.
+# Numbers printed in SPEC.md, revision 5, typed here on purpose: the model must reproduce them.
 SPEC_PANELS = {  # number: (finished L, W, cut L, W, pieces)
     "Б-01": (2450, 450, 2450, 448, 1), "Б-02": (2450, 450, 2450, 448, 1), "С-01": (2450, 347, 2450, 345, 1),
     "С-02": (2450, 347, 2450, 345, 1), "С-03": (2450, 347, 2450, 345, 1), "П-01": (710, 347, 710, 345, 6),
@@ -35,7 +35,9 @@ SPEC_HW = {"Конфирмат 7×50": 102, "Заглушка белая для 
            "Штанга выдвижная торцевая 300": 2, "Саморез для штанги": 8, "Комплект роликов на дверь": 4,
            "Винт сборочный для средней рамки": 16, "Стопор нижний": 4, "Стопор верхний": 2, "Зажим для шлегеля": 16}
 SPEC_LOADS = {"q_p01": 30, "q_p02": 15, "q_p03": 15, "q_p04": 10, "q_p05": 12, "q_rod": 10}
-SPEC_DOOR = {"door_h": 2420, "door_w": 658, "rail_L": 606, "fill_w": 621, "fill_h": 781, "L_open": 2568}
+SPEC_DOOR = {"door_h": 2420, "door_w": 658, "rail_L": 606, "fill_w": 621, "fill_h": 781, "L_open": 2568, "dr_low": 7.5, "dr_bot": 40.5, "dr_top": 7.5}
+SPEC_MIDS = [830, 1621]                              # holes for the middle rails, from the lower end
+CATALOGUE = {"vert": (26, 34), "top": (14.5, 21), "low": (14.5, 53), "mid": (14.5, 24.8), "ttop": (80, 38), "tbot": (62.3, 6)}   # sizes printed on PDF p. 3 and 4
 
 
 class Report:
@@ -572,7 +574,7 @@ def check_doors(R, M, P):
     R.test(h / w <= P["lim_ratio"], f"Height to width {n1(h / w, 2)}, at most {P['lim_ratio']} (kept from the Aristo catalogue, where {P['adv_ratio']} is advised; TANDEM gives no such limit): the doors are slim but allowed")
     c = M["tracks"]["top"][1]
     R.test(c[0] >= M["yf"], f"Tracks fit the door zone: {n1(P['track_top_d'])} deep, {n1(c[0] - M['yf'])} clear behind, {n1(P['D'] - c[1])} in front")
-    R.add("OPEN", "Doors are ordered from the opening measured after the body stands", "Door opening, measured after the body stands; bottom track offset; fit of the stoppers and of the extra assembly screws")
+    R.add("OPEN", "Doors are ordered from the opening measured after the body stands", "Door opening, measured after the body stands; exact place of the bottom track; fit of the stoppers")
     return kg
 
 
@@ -581,7 +583,7 @@ def check_rod(R, M, P):
     r = M["rods"][0]
     room = M["yf"] - r["box"][1][0]
     R.test(room >= P["rod_L"], f"Closed rod {P['rod_L']} in {n1(room)} between rib and shelf front: {n1(room - P['rod_L'])} spare")
-    face = M["tracks"]["top"][1][0] + (P["track_top_d"] / 2 - P["prof_d"]) / 2
+    face = M["tracks"]["top"][1][0] + P["top_lane"][0] - P["prof_d"] / 2
     front = r["box"][1][1] - P["hook_inset"] + P["garment_half"]
     R.test(front < face, f"Front garment reaches Y {n1(front)}, back of the inner door Y {n1(face)}: {n1(face - front)} clear. A coat over "
                          f"{n1(2 * (face - r['box'][1][1] + P['hook_inset']), 0)} thick would touch")
@@ -729,7 +731,7 @@ def check_counts(R, M, P, paired, unused, pins, screws, building, holes):
              "Дюбель с шурупом для Б-01": sum(h["kind"] == "anchor" for h in holes), "Заглушка для дюбеля Б-01": sum(h["kind"] == "anchor" for h in holes),
              "Штанга выдвижная торцевая 300": len(M["rods"]), "Саморез для штанги": sum(len(r["screws"]) for r in M["rods"]),
              "Комплект роликов на дверь": P["n_doors"],
-             "Винт сборочный для средней рамки": 2 * M["parts"]["Д-05"]["qty"], "Стопор нижний": P["n_doors"], "Стопор верхний": P["n_doors"] - 2, "Зажим для шлегеля": 2 * M["parts"]["Д-02"]["qty"]}
+             "Винт сборочный для средней рамки": P["n_doors"] * sum(not s["set"] for s in M["leaf"]["screws"]), "Стопор нижний": P["n_doors"], "Стопор верхний": P["n_doors"] - 2, "Зажим для шлегеля": 2 * (M["parts"]["Д-02"]["qty"] + M["parts"]["Д-06"]["qty"])}
     listed = {h["name"]: h["qty"] for h in M["hardware"]}
     diff = [f"{k}: list {listed.get(k, 0)}, joints {found.get(k, 0)}" for k in {**found, **listed} if listed.get(k, 0) != found.get(k, 0)]
     R.test(not diff, "Hardware list against joints found in the geometry: " + (", ".join(f"{k} {v}" for k, v in found.items() if v and k in SPEC_HW) if not diff
@@ -747,12 +749,175 @@ def check_counts(R, M, P, paired, unused, pins, screws, building, holes):
             if got != hs or {h["p"][1] for h in M["parts"][no]["holes"] if h["dia"] == 7} != {60, 287}:
                 d.append("holes " + no)
         d += [k for k, v in SPEC_DOOR.items() if P[k] != v]
+        d += ["holes for the middle rails"] if M["leaf"]["mids"] != SPEC_MIDS else []
         d += [f"{k} {found[k]} instead of {v}" for k, v in SPEC_HW.items() if found[k] != v]
         d += [f"load {k} {P[k]} instead of {v}" for k, v in SPEC_LOADS.items() if P[k] != v]
-        R.test(not d, f"SPEC.md: {len(SPEC_PANELS)} panels, 9 shelf levels, 15 rows of конфирматы, {len(SPEC_DOOR)} door sizes, {len(SPEC_HW)} hardware counts and {len(SPEC_LOADS)} loads are reproduced" + "".join("; differs: " + x for x in d))
+        R.test(not d, f"SPEC.md: {len(SPEC_PANELS)} panels, 9 shelf levels, 15 rows of конфирматы, {len(SPEC_DOOR) + len(SPEC_MIDS)} door sizes and hole heights, {len(SPEC_HW)} hardware counts and {len(SPEC_LOADS)} loads are reproduced" + "".join("; differs: " + x for x in d))
         on_disk = build.HERE / "parts.json"
         same = on_disk.exists() and json.loads(on_disk.read_text(encoding="utf-8")) == json.loads(json.dumps(build.export(M, P["_product"])))
         R.test(same, "parts.json is up to date with params.json" if same else "parts.json is missing or old: run python model/build.py")
+
+
+def cuts(loops, axis, v):
+    """Where the line «coordinate `axis` = v» crosses a section, as sorted positions along the line."""
+    out = []
+    for p in loops:
+        for a, b in zip(p, p[1:] + p[:1]):
+            if (a[axis] > v) != (b[axis] > v):
+                out.append(a[1 - axis] + (v - a[axis]) / (b[axis] - a[axis]) * (b[1 - axis] - a[1 - axis]))
+    return sorted(out)
+
+
+def area(loops):
+    """Outline without its cavities."""
+    one = lambda p: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))) / 2
+    return one(loops[0]) - sum(one(p) for p in loops[1:])
+
+
+def screw_channel(loop, near):
+    """Centre of the round screw channel of a rail: least-squares circle through the points of its wall."""
+    pts = [(x - 7.25, y - near) for x, y in loop if 2.2 < hypot(x - 7.25, y - near) < 2.8]
+    a = [[sum(f(p) * g(p) for p in pts) for g in (lambda p: p[0], lambda p: p[1], lambda p: 1)] + [sum(f(p) * (p[0] ** 2 + p[1] ** 2) for p in pts)]
+         for f in (lambda p: p[0], lambda p: p[1], lambda p: 1)]
+    for i in range(3):
+        for j in range(3):
+            if i != j:
+                k = a[j][i] / a[i][i]
+                a[j] = [u - k * v for u, v in zip(a[j], a[i])]
+    return 7.25 + a[0][3] / a[0][0] / 2, near + a[1][3] / a[1][1] / 2
+
+
+def measure_sections(P):
+    """The sizes typed in doors.leaf, measured again in the traced sections."""
+    s = P["_profiles"]
+    low, top, mid, vert = s["low"], s["top"], s["mid"], s["vert"]
+    H = max(y for _, y in top[0])
+    ring = {"low": screw_channel(low[0], 41), "top": screw_channel(top[0], 14.4), "mid": screw_channel(mid[0], 12.4)}
+    x = cuts(vert, 1, 8.35)
+    slot = cuts(vert, 0, 2.5)
+    lane = lambda k, z, i: sum(cuts(s[k], 1, z)[i:i + 2]) / 2
+    got = {"low_seat": max(cuts(low, 0, 7.25)), "low_ch": ring["low"][1], "top_seat": H - min(cuts(top, 0, 7.25)), "top_ch": H - ring["top"][1],
+           "mid_lo": min(y for px, y in mid[0] if 4 < px < 10.5), "mid_ch": ring["mid"][1], "mid_up": max(cuts(mid, 0, 7.25)), "wall_in": x[:2], "wall_out": x[2:4],
+           "slot_y": [max(v for v in slot if v < 8), min(v for v in slot if v > 8)], "top_lane": [lane("ttop", 5, 1), lane("ttop", 5, 3)], "bot_lane": [lane("tbot", 5.5, 1), lane("tbot", 5.5, 5)]}
+    band = cuts(vert, 0, 25.5)
+    got["dr_y"] = sum(band[1:3]) / 2
+    grooves = {"bottom rail": cuts(low, 1, 48)[1:3], "middle rail, below": cuts(mid, 1, 1)[1:3], "middle rail, above": cuts(mid, 1, 23.8)[1:3], "top rail": cuts(top, 1, 5)[1:3]}
+    return got, {k: b - a for k, (a, b) in grooves.items()}, band[2] - band[1]
+
+
+def check_leaf(R, M, P):
+    """One sliding door put together from the parts list: seats, screws, order, rollers. Its frame is that of build.leaf()."""
+    R.head("12. Assembly of a sliding door (TANDEM «Стандарт» 2026, PDF p. 3, 4, 9, 10, 28; sections traced from the vector drawings)")
+    raw = json.loads((build.HERE / "params.json").read_text(encoding="utf-8"))["documents"]
+    D = {k: e["value"] for g in raw.values() if isinstance(g, dict) for k, e in g.items()}
+    L, W, H, sec, tr = M["leaf"], P["door_w"], P["door_h"], P["_profiles"], P["trace_tol"]
+    size = {k: tuple(max(p[i] for p in v[0]) - min(p[i] for p in v[0]) for i in (0, 1)) for k, v in sec.items()}
+    off = max(abs(size[k][i] - v[i]) for k, v in CATALOGUE.items() for i in (0, 1))
+    R.test(off <= 0.1, f"{len(CATALOGUE)} traced sections still have the overall sizes printed in the catalogue, to which they were scaled")
+    got, grooves, band = measure_sections(P)
+    pairs = [(k, a, b) for k, v in got.items() for a, b in (zip(v, P[k]) if isinstance(v, list) else [(v, P[k])])]
+    worst = max(pairs, key=lambda q: abs(q[1] - q[2]))
+    R.test(abs(worst[1] - worst[2]) <= 0.15, f"{len(pairs)} typed seat, channel, wall and lane sizes measured again in the sections: largest difference {n1(abs(worst[1] - worst[2]), 2)} ({worst[0]})")
+    low, top = P["dr_bot"] - P["low_ch"], P["dr_top"] - P["top_ch"]
+    R.test(abs(low) <= tr + 0.1 and -tr <= top <= 1.5, f"The maker's holes at {n1(P['dr_bot'])} and {n1(P['dr_top'])} meet the traced screw channels: the bottom rail ends {n1(abs(low))} "
+                                                      f"{'below' if low < 0 else 'above'} the vertical profile, the top rail {n1(top)} below its end")
+
+    # heights
+    boards = sorted((q["box"] for q in L["pieces"] if q["no"] == "Д-01"), key=lambda b: b[2][0])
+    rails = sorted((q for q in L["pieces"] if q["no"] in ("Д-03", "Д-04", "Д-05")), key=lambda q: q["box"][2][0])
+    under = [q["box"][2][0] + got[{"low": "low_seat", "mid": "mid_up"}[q["sec"]]] for q in rails[:-1]]
+    over = [q["box"][2][0] + got["mid_lo"] if q["sec"] == "mid" else q["box"][2][1] - got["top_seat"] for q in rails[1:]]
+    clear = [b - a - P["fill_h"] for a, b in zip(under, over)]
+    stands = max(abs(b[2][0] - a) for b, a in zip(boards, under))
+    chain = " + ".join([n1(under[0])] + [f"{n1(P['fill_h'])} + {n1(c)}" + (f" + {n1(u - o)}" if u else "") for c, o, u in zip(clear, over, under[1:] + [0])])
+    R.test(stands <= 0.15 and abs(over[-1] - (H - P["dr_top"] - got["top_seat"] + got["top_ch"])) <= 0.15,
+           f"Height: {chain} + {n1(H - over[-1])} = {n1(H)} (seat, board + play + middle rail, …, top rail); door {n1(H)}")
+    tol = D["cut_tol"] + D["hole_tol"] + tr
+    R.test(min(clear) >= tol, f"Middle rail holes at {' and '.join(n1(z) for z in L['mids'])} leave {' / '.join(n1(c) for c in clear)} above the boards; saw {n1(D['cut_tol'])}, drill {n1(D['hole_tol'])} "
+                              f"and tracing {n1(tr)} may take {n1(tol)}")
+    depth = [got["mid_lo"] if q["sec"] == "mid" else got["top_seat"] for q in rails[1:]]
+    hold = min(d - c - tol for d, c in zip(depth, clear))
+    R.test(hold >= P["hold_min"], f"The upper edges stay in their grooves: at least {n1(hold)} deep with every tolerance against them, {P['hold_min']} wanted. The lower edges rest on the rails")
+
+    if P["_nominal"]:                                                                   # the doors are cut to the opening that is measured later
+        least, n = 99, 0
+        for h in range(-30, 31):
+            Q = build.load(None, {"H_door_line": P["H_door_line"] + h})
+            q = build.leaf(Q)
+            n += 1
+            least = min([least] + [b - a - Q["fill_h"] for a, b in zip(q["seats"], q["tops"])])
+        R.test(least >= tol, f"The same rule for every opening from {n1(P['H_door_line'] - 30)} to {n1(P['H_door_line'] + 30)} high: at least {n1(least)} above a board in all {n} cases")
+
+    # width
+    wall = got["wall_in"][0]
+    side = P["fill_w"] / 2 - (W / 2 - P["prof_w"])                                      # how far a board reaches into the vertical profile
+    play = wall - side
+    R.test(abs(P["rail_L"] + 2 * P["prof_w"] - W) < 1e-6 and play >= D["cut_tol"] / 2, f"Width: {n1(P['prof_w'])} + {n1(P['rail_L'])} + {n1(P['prof_w'])} = {n1(P['rail_L'] + 2 * P['prof_w'])}; "
+           f"a board of {n1(P['fill_w'])} stands between inner walls {n1(P['fill_w'] + 2 * play)} apart, {n1(play)} free on each side")
+    lip = 1.1                                                                           # both lips of the slot begin within this distance from the edge
+    R.test(side - play - lip >= P["hold_min"], f"A board pushed over to one side is still {n1(side - play - lip)} behind the lips of the other profile, {P['hold_min']} wanted")
+
+    # screws
+    ch = {"low": got["low_ch"], "mid": got["mid_ch"], "top": size["top"][1] - got["top_ch"]}
+    gap_z = max(min(abs(s["p"][2] - q["box"][2][0] - ch[q["sec"]]) for q in rails if q["no"] == s["to"]) for s in L["screws"])
+    gap_y = abs(P["dr_y"] - L["rail_y"])
+    R.test(len(L["screws"]) == 2 * len(rails) and gap_z <= 0.15 and gap_y <= tr, f"{len(L['screws'])} assembly screws, 2 to each of {len(rails)} rails: every hole faces its screw channel within "
+                                                                               f"{n1(gap_z, 2)} in height and {n1(gap_y, 2)} in depth")
+    grip = P["as_L"] - got["wall_in"][1]
+    R.test(grip >= P["thread_min"], f"Screw {P['as_d']}×{P['as_L']}: its head rests on the inner wall, {n1(got['wall_in'][1])} from the rail, so {n1(grip)} of it turn into the rail; {P['thread_min']} wanted")
+    R.test(P["as_head"] < P["dr_out"] <= band and P["dr_in"] > P["as_d"], f"Head Ø{n1(P['as_head'])} passes the hole Ø{n1(P['dr_out'])} and stops at Ø{n1(P['dr_in'])}; the шлегель groove is {n1(band)} wide, so the hole stays inside it "
+                                                                         "and the шлегель covers it")
+    near = min(min(abs(s["p"][2] - z) - P["as_d"] / 2 for b in boards for z in b[2]) for s in L["screws"] if not s["set"])
+    ends = min(under[0] - P["dr_bot"], H - P["dr_top"] - boards[-1][2][1]) - P["as_d"] / 2
+    R.test(near >= tr and ends >= 0, f"The screws pass between the boards: {n1(near)} from the nearest edge at the middle rails, {n1(ends)} at the ends, where the maker sets the holes")
+    a, b = ([(h["z"], h["y"]) for h in L["holes"] if h["no"] == no] for no in ("Д-02", "Д-06"))
+    turned = {round(H - z, 3) for z, _ in a}
+    R.test(a == b and turned != {round(z, 3) for z, _ in b}, f"Д-02 and Д-06: the same {len(a)} heights, drilled from opposite edges. A left profile turned end for end does not become a right one: its two lower holes would be at the top")
+
+    # making it
+    edge = max(x for x, _ in sec["vert"][0])
+    tip = P["dr_out"] / 2 / tan(radians(59))
+    opened, short = D["leaf_stop"] - tip - (edge - got["wall_out"][0]), edge - got["wall_in"][1] - D["leaf_stop"]
+    R.test(opened > 0 and short > 0, f"Drill Ø{P['dr_out']} stopped at {D['leaf_stop']} from the outer edge: its full diameter goes {n1(opened)} past the outer wall, its tip stays {n1(short)} short of the inner one")
+    hit = [f"{p['name']} / {q['name']}" for p, q in combinations(L["pieces"], 2) if (p["sec"] is None) == (q["sec"] is None) and overlap(p["box"], q["box"]) > 1e-6]
+    R.test(not hit, f"{len(L['pieces'])} parts of a door do not run into each other" + "".join("; " + h for h in hit))
+    lean = 2 * play / P["fill_h"] * H
+    far = hypot(H, W)
+    R.test(D["leaf_diag"] * far / (2 * W) < lean, f"Until the screws are tight the frame can lean {n1(lean)} over its height, the boards do not square it: the diagonals ({n1(far)}) must be measured. "
+                                                  f"A difference of {D['leaf_diag']} is a lean of {n1(D['leaf_diag'] * far / (2 * W))}, taken out by {n1(D['leaf_diag'] * far / (2 * H))} at one roller")
+    R.test(D["bench"][0] > H and D["bench"][1] > W, f"The table of {D['bench'][0]} × {D['bench'][1]} holds the door of {n1(H)} × {n1(W)}; {P['tool_L']} must be free beyond both long edges for the driver")
+    body = P["roll_body"]
+    cave = cuts(sec["low"], 1, 20)
+    R.test(body[1] <= cave[2] - cave[1] and body[2] <= min(y for x, y in sec["low"][0] if 3 < x < 11.5) and 2 * body[0] < P["rail_L"], f"Lower roller {' × '.join(str(v) for v in body)} goes into the bottom rail from below: "
+           f"{n1(cave[2] - cave[1])} wide, {n1(min(y for x, y in sec['low'][0] if 3 < x < 11.5))} high under the screw channel")
+    frame = (2 * H * area(sec["vert"]) + P["rail_L"] * (area(sec["low"]) + area(sec["top"]) + P["n_rails"] * area(sec["mid"]))) * P["rho_alu"] / 1e9
+    used = (2 * H + 4 * P["rail_L"]) / 1000 * P["prof_kg_m"]
+    fill = P["fill_h"] * P["fill_w"] * P["t_door"] * (P["n_rails"] + 1) * P["rho_max"] / 1e9
+    R.test(frame <= used, f"Weight: the frame is {n1(frame)} kg by its sections, section 7 counts {n1(used)}. A door will weigh about {n1(fill + frame, 0)} kg: a load for two people")
+    bar = next(i["bar"] for i in json.loads((build.HERE / "prices.json").read_text(encoding="utf-8"))["items"] if "bar:Д-02" in i["need"])
+    bars = {no: int((bar + P["kerf"]) // (M["parts"][no]["L"] + P["kerf"])) for no in ("Д-02", "Д-06")}
+    n = sum(M["parts"][no]["qty"] for no in bars)
+    R.test(min(bars.values()) >= 2, f"A bar of {bar} gives {min(bars.values())} vertical profiles, a left and a right one: {ceil(n / min(bars.values()))} bars for {n}")
+
+    # in the wardrobe
+    room = P["H_door_line"]
+    R.test(hypot(H, P["prof_d"]) <= room - P["raise_min"], f"Raised over its short edge a door needs {n1(hypot(H, P['prof_d']))}, the ceiling is at {n1(room)}")
+    t0, b0 = M["tracks"]["top"][1][0], M["tracks"]["bottom"][1][0]
+    back = [t0 + c - P["prof_d"] / 2 for c in P["top_lane"]]
+    miss = [y + L["rail_y"] - b0 - c for y, c in zip(back, P["bot_lane"])]
+    R.test(max(abs(v) for v in miss) <= 1, f"Bottom track with its rear edge {n1(b0 - t0)} forward of the top one: the rollers of a plumb door stand {' and '.join(n1(abs(v)) for v in miss)} from the middle of their grooves; "
+                                           f"{n1(P['D'] - M['tracks']['bottom'][1][1])} to the front edges of the боковины")
+    c = cuts(sec["ttop"], 1, 25)
+    free = [min(y - t0 - a, b - y - P["prof_d"] + t0) for y, a, b in zip(back, (c[1], c[3]), (c[2], c[4]))]
+    R.test(min(free) >= 0.5, f"A door {P['prof_d']} deep stands in its channel of the top track with {' and '.join(n1(v) for v in free)} free on the tighter side; the doors of the two tracks pass {n1(back[1] - back[0] - P['prof_d'])} apart")
+    lift = P["door_z"] + H + P["track_bot_h"]
+    R.test(lift < room - 2, f"Hanging: raised by {P['track_bot_h']} over the bottom track the door reaches {n1(lift)}, {n1(room - lift)} under the ceiling; the upper rollers have to fit into that")
+    R.add("INFO", f"On its rollers the upper assembly screws stand at {n1(P['door_z'] + H - P['dr_top'])}, the top track begins at {n1(room - P['track_top_h'])}: they cannot be reached any more, so the frame is tightened before the door is hung. "
+                  f"The adjusting screws stand at {n1(P['door_z'] + P['dr_low'])}, above the bottom track; a door is moved away from the боковина first")
+    R.add("OPEN", f"Fit of real parts: a board of {P['t_door']} in grooves traced as {n1(min(grooves.values()))} to {n1(max(grooves.values()))}, the head of the bought screw in Ø{P['dr_out']}, the seats of the middle rail. "
+                  "The catalogue makes these profiles for ЛДСП 10 and gives no tolerances: one door is made and measured first",
+          "First door: board in the profiles, screw head, seats of the middle rail")
+    R.add("OPEN", "Travel of the adjusting screw and height of the upper roller are in no document of the maker", "Rollers: travel of the adjusting screw, height of the upper roller")
 
 
 def run(fix=None, override=None):
@@ -774,6 +939,7 @@ def run(fix=None, override=None):
     check_stability(R, M, P, cases, kg)
     check_site(R, M, P)
     check_counts(R, M, P, paired, unused, pins, screws, building, holes)
+    check_leaf(R, M, P)
     return R, M, P, cases
 
 
@@ -781,7 +947,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     fix = sys.argv[sys.argv.index("--fix") + 1] if "--fix" in sys.argv else None
     R, M, P, cases = run(fix)
-    print(f"Шкаф-купе {P['W']} × {P['H']} × {P['D']}: " + (f"proposed fix {fix}, {P['_fixes'][fix]['title']}" if fix else "design of SPEC.md, revision 4") + f". Изделие {P['_product']}")
+    print(f"Шкаф-купе {P['W']} × {P['H']} × {P['D']}: " + (f"proposed fix {fix}, {P['_fixes'][fix]['title']}" if fix else "design of SPEC.md, revision 5") + f". Изделие {P['_product']}")
     print("\n".join(R.rows))
     print("\nResult")
     print(f"  {R.count['PASS']} passed, {R.count['FAIL']} failed, {R.count['OPEN']} open")

@@ -21,7 +21,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #top { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 0; pointer-events: none; }
 #top > * { pointer-events: auto; }
 .seg { display: flex; background: var(--ink); border-radius: 10px; padding: 3px; }
-.seg button { min-height: 40px; padding: 0 15px; border-radius: 7px; color: #d5dcdf; font-weight: 600; font-size: 16px; }
+.seg button { min-height: 40px; padding: 0 10px; border-radius: 7px; color: #d5dcdf; font-weight: 600; font-size: 16px; }
 .seg button[aria-pressed=true] { background: #fff; color: var(--ink); }
 #draft { margin-left: auto; min-height: 44px; padding: 0 12px; background: #fff; border: 2px solid var(--stop); color: var(--stop); border-radius: 4px; font-weight: 600; font-size: 14px; line-height: 1.1; text-align: left; width: min-content; }
 #draft[hidden] + .icon { margin-left: auto; }
@@ -90,6 +90,13 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 
 /* step */
 .path { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; color: var(--soft); font-size: 15px; }
 .path button { color: var(--ink); font-weight: 600; min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+.leafs { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+.leafs button { position: relative; min-height: 46px; background: var(--well); border-radius: 6px; font: 700 18px/1 var(--num); }
+.leafs button[aria-current] { background: var(--ink); color: #fff; }
+.leafs button.done::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; background: currentColor; }
+.leafs + .sub { margin: 8px 0 10px; }
+.norms { display: grid; grid-template-columns: 1fr auto; margin: 14px 0 0; font-size: 16px; line-height: 1.25; } .norms > * { margin: 0; padding: 7px 0; border-top: 1px solid var(--line); }
+.norms dd { font: 700 19px/1.1 var(--num); padding-left: 14px; text-align: right; white-space: nowrap; }
 .facts { margin-top: 8px; font-size: 16px; } .facts p + p { margin-top: 3px; }
 .pn { font: 700 1.06em/1 var(--num); color: #fff; background: var(--tape); border-radius: 3px; padding: .12em .34em .1em; white-space: nowrap; position: relative; }
 .nb { white-space: nowrap; } .nb > * { white-space: normal; } .nb > .pn { white-space: nowrap; }
@@ -165,7 +172,7 @@ body.peek #panel { overflow: hidden; }
   #cap { left: calc(var(--side) + 16px); top: 16px; } #views { top: 16px; right: 16px; }
   .icon { background: var(--well); }
 }
-@media (min-width: 900px) { #draft { width: auto; white-space: nowrap; } #views button { width: 72px; height: 58px; font-size: 14px; } }
+@media (min-width: 900px) { #top { padding-inline: 12px; } #views button { width: 72px; height: 58px; font-size: 14px; } }
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 899px) {
   :root { --side: 46vw; --tapeh: 46px; }
   #panel { padding: 62px 14px 14px; } #top { padding: 6px 8px 4px; } .seg button { padding: 0 10px; font-size: 15px; min-height: 38px; } #draft { font-size: 12.5px; padding: 0 8px; }
@@ -173,5 +180,6 @@ body.peek #panel { overflow: hidden; }
   body { font-size: 16px; } #bar { padding-block: 6px; } .btn { min-height: 44px; }
 }
 @media (max-height: 720px) and (orientation: portrait) { #views button { height: 41px; font-size: 12.5px; } #views svg { width: 22px; height: 18px; } }
-@media (max-width: 380px) { #bar .btn { padding: 0 12px; } .seg button { padding: 0 11px; } #draft { font-size: 13px; padding: 0 8px; } }
+@media (max-width: 380px) { #bar .btn { padding: 0 12px; } .seg button { padding: 0 7px; font-size: 15px; } #top { gap: 6px; } #draft { font-size: 13px; padding: 0 6px; } }
+@media (max-width: 340px) { .seg button { padding: 0 5px; font-size: 14px; } #bar .btn { padding: 0 8px; font-size: 15px; } .icon { width: 42px; } }
 @media (prefers-reduced-motion: no-preference) { #sheet, #tape, #note { transition: height .28s cubic-bezier(.3,.7,.2,1), bottom .28s cubic-bezier(.3,.7,.2,1); } }

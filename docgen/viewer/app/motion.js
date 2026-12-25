@@ -1,10 +1,11 @@
 /* What is shown and where: one state, one function that turns it into positions. */
 const S = {
-  mode: 'view', step: 0, t: 0, plan: null,
+  mode: 'view', step: 0, leaf: 0, t: 0, plan: null,
   explode: 0, doors: D.doors.list.map(d => d.x), doorsOn: 1, rods: Object.fromEntries(D.rods.map(r => [r.sec, 0])),
-  dims: false, sel: null, all: null, iso: false, kind: null, focus: null, wedge: 0, plumb: 0, tilt: 0,
+  dims: false, sel: null, all: null, iso: false, kind: null, focus: null, wedge: 0, plumb: 0, turned: 1,
 };
 const stepNow = () => S.mode === 'step' ? D.steps[S.step - 1] : null;
+const leafNow = () => S.mode === 'door' ? D.leaf.steps[S.leaf - 1] : null;
 
 /* ---------------------------------------------------------------- tweens */
 const Tween = (() => {
@@ -129,6 +130,7 @@ function planStep(no) {
     act({ look: true }, 950);
   }
   const door = n => [...items.values()].filter(q => q.door === n - 1).map(q => q.id);
+  if (no === K.check) act({ items: door(D.leaf.door + 1), how: 'in' }, 1300);
   if (no === K.plumb) {
     act({ items: door(1), how: 'hang' }, 1600, 200);
     act({ run: u => { S.plumb = 1 - ease(u); } }, 1500, 300);
@@ -152,10 +154,123 @@ function startStep(no) {
   Stage.touch();
 }
 
+/* ---------------------------------------------------------------- one door, put together in the workshop: steps Д1…Д9 */
+const Leaf = (() => {
+  let own = null;
+  const all = () => own ||= [...items.values()].filter(q => q.door === D.leaf.door), of = no => all().filter(q => q.no === no), post = it => it.no === 'Д-02' || it.no === 'Д-06';
+  const ROW = ['Д-04', 'Д-05', 'Д-03', 'Д-02'], GAP = 0.09, BARS = ['Д-02', 'Д-06', 'Д-03', 'Д-04', 'Д-05', 'Д-05'];
+  const joins = no => post({ no }) ? 5 : 4;                                     // the step in which a part gets its place in the door
+  /* where a part lies in a step: shift (m), turn round the upright (rad), how much of its length is left; null: not needed yet */
+  function place(n, it) {
+    const r = { x: 0, y: 0, z: 0, turn: 0, sx: 1, sy: 1 }, [lx, ly] = boxSize(it.box), h = it.home, mid = (of('Д-02')[0].home.x + of('Д-06')[0].home.x) / 2, floor = V(0, 0, D.doors.list[it.door].z).y, k = of(it.no).indexOf(it);
+    if (n === 1) {                                                              // samples sawn off the bars stand two by two with their ends to the viewer
+      if (k) return null;
+      const chip = it.no === 'Д-01', i = chip ? 0 : ROW.indexOf(it.no), host = of(ROW[0])[0];
+      if (i < 0) return null;
+      if (post(it)) r.sy = D.leaf.probe * MM / ly; else r.sx = D.leaf.probe * MM / lx;
+      if (chip) r.sy = 0.05;
+      r.x = mid - (i > 1 ? 0.19 : 0) - h.x;
+      r.y = floor + (chip ? (it.box[2][0] - host.box[2][0]) * MM : 0) + ly * r.sy / 2 - h.y;
+      r.z = -GAP * (i % 2 + (i > 1 ? 0.95 : 0));
+      return r;
+    }
+    if (n === 2) {                                                              // the bars of one door, sawn to length
+      if (it.no === 'Д-01') return null;
+      if (post(it)) r.x = mid - 0.36 + (it.no === 'Д-06' ? 0.07 : 0) - h.x;
+      else { r.x = mid + 0.1 - h.x; r.y = (P.door_h / 2 * MM) + 0.13 * (1.5 - (it.no === 'Д-05' ? 2 + k : BARS.indexOf(it.no) - 2)) - h.y; }
+      return r;
+    }
+    if (n === 3) {                                                              // both uprights with the edge that is drilled to the viewer
+      if (!post(it)) return null;
+      const way = it.no === 'Д-02' ? -1 : 1;
+      r.turn = -way * S.turned * Math.PI / 2; r.x = lerp(0, mid + way * 0.075 - h.x, S.turned);
+      return r;
+    }
+    return n < joins(it.no) ? null : r;
+  }
+  function plan(n) {
+    const acts = [], key = `Д${n}`, f = Fast.list.filter(q => q.step === key && q.carrier.door === D.leaf.door);
+    let at = 250;
+    const act = (o, ms, gap = 0) => { acts.push({ ...o, t0: at, ms }); at += ms + gap; }, put = (it, how, ms = 700, gap = 60) => act({ items: [it.id], how }, ms, gap);
+    const drive = (rows, each, ms = 520) => { if (rows.length) { acts.push({ fast: rows, t0: at, ms, each }); at += ms + each * (rows.length - 1) + 200; } };
+    const kind = k => f.filter(q => q.kind === k).sort((a, b) => a.p[2] - b.p[2] || a.p[0] - b.p[0]), parts = no => of(no).sort((a, b) => a.box[2][0] - b.box[2][0]);
+    if (n === 1) { for (const no of ROW) put(of(no)[0], 'set', 420, -120); at += 250; put(of('Д-01')[0], 'set', 900); }
+    if (n === 2) for (const it of ['Д-02', 'Д-06', 'Д-03', 'Д-04', 'Д-05'].flatMap(parts)) put(it, 'in', 620, -220);
+    if (n === 3) { act({ run: u => { S.turned = ease(u); } }, 1100, 150); act({ drill: true }, 900, 900); act({ look: true }, 950); }
+    if (n === 4) { const board = parts('Д-01'), rail = parts('Д-05'); put(board[0], 'in'); put(of('Д-04')[0], 'under'); board.slice(1).forEach((b, i) => { put(rail[i], 'over'); put(b, 'over'); }); put(of('Д-03')[0], 'over'); act({ look: true }, 950); }
+    if (n === 5) { put(of('Д-02')[0], 'left', 1100); put(of('Д-06')[0], 'right', 1100); }
+    if (n === 6) { const set = kind('dset'), low = set.slice(0, 2); drive([...low, ...kind('dmid'), ...set.slice(2)], 260); }
+    if (n === 7) { drive(kind('dlow'), 350, 900); drive(kind('dadj'), 300, 700); }
+    if (n === 8) drive(kind('dup'), 350, 900);
+    if (n === 9) act({}, 300);
+    return { acts, end: Math.max(at, ...acts.map(a => a.t0 + a.ms)) + 100 };
+  }
+  function begin(n) {
+    S.plan = plan(n); S.t = 0; S.turned = n === 3 ? 0 : 1; S.wedge = S.plumb = 0; S.doors = [...Doors.home]; for (const k in S.rods) S.rods[k] = 0;
+    Tween.clear();
+    if (calm) S.t = S.plan.end;
+    Stage.touch();
+  }
+  const drilled = () => S.leaf > 3 || (S.leaf === 3 && S.t >= S.plan.acts.find(a => a.drill).t0 + 450);
+  /* corners of a part where the step puts it */
+  function points(n) {
+    return all().flatMap(it => { const r = place(n, it); return r ? (it.corners ||= boxPoints(it.box)).map(q => moved(q.clone(), it, r)) : []; });
+  }
+  const UP = new THREE.Vector3(0, 1, 0);
+  const moved = (q, it, r) => { q.sub(it.home); q.x *= r.sx; q.y *= r.sy; return q.applyAxisAngle(UP, r.turn).add(it.home).add(new THREE.Vector3(r.x, r.y, r.z)); };
+  const near = () => S.plan.acts.some(a => a.look && S.t >= a.t0);
+  function look(n, ms = 900) {
+    const d = D.doors.list[D.leaf.door], corner = (z0, z1) => boxPoints([[d.x + P.door_w - 130, d.x + P.door_w + 45], d.y, [d.z + z0, d.z + z1]]);
+    let [th, el, pad] = { 1: [66, 33, 0.14], 2: [12, 6, 0.12], 3: [0, 4, 0.14], 4: [20, 9, 0.12], 5: [20, 9, 0.12], 6: [8, 4, 0.12], 7: [34, -24, 0.06], 8: [34, 26, 0.06], 9: [22, 10, 0.12] }[n], pts = points(n);
+    if (n === 7) pts = corner(-45, 85); else if (n === 8) pts = corner(P.door_h - 95, P.door_h + 40);
+    else if (n === 4 && near()) { const [x, y, z] = of('Д-05')[0].box; pts = boxPoints([[x[0] - 25, x[0] + 75], y, [z[0] - 40, z[1] + 45]]); th = -46; el = -12; pad = 0.06; }      // where the panel sticks out, and the channel for the screw
+    else if (near()) { const y = Math.min(...pts.map(q => q.y)); pts = pts.filter(q => q.y < y + 0.001).flatMap(q => [q, q.clone().setY(y + 0.1)]); el = 12; pad = 0.2; }
+    else if (S.dims) for (const s of leafNow().dims) { const it = items.get(s.on), r = place(n, it); if (r) for (const q of [s.a, s.b]) pts.push(moved(V3(q).add(V3(s.off)), it, r)); }
+    Stage.go(Stage.fit(pts, th * RAD, el * RAD, Stage.LENS, pad), ms);
+  }
+  /* the picture of a step; the wardrobe and the other doors are gone */
+  function pose(dt) {
+    const n = S.leaf, how = advance(dt), sel = S.sel && items.get(S.sel), soft = softly(dt);
+    let moving = S.t < S.plan.end, shade = false;
+    for (const it of items.values()) {
+      const r = it.door === D.leaf.door ? place(n, it) : null, a = how.get(it.id), on = r && (!a || a.u > 0), busy = a && a.u > 0 && a.u < 1;
+      let fill = on ? 1 : 0, edge = on ? 0.5 : 0, tint = 0;
+      if (on && S.focus !== null) { const f = Fast.list[S.focus], me = f.hosts.includes(it.id); fill = !me ? 0 : f.hosts[0] === it.id ? 0.6 : 0.95; edge = me ? 0.95 : 0.12; }
+      else if (on && (it === sel || (S.all && it.no === S.all))) { tint = 0.9; edge = 1; }
+      else if (on && (busy || (n === 5 && post(it) && a.u > 0))) { tint = 0.9; edge = 0.95; }
+      it.fill = soft(it.fill, fill, busy); it.edge = soft(it.edge, edge, busy); it.tint = soft(it.tint, tint, busy);
+      if (it.slide) it.slide.position.z = 0;
+      it.off.set(0, 0, 0); it.grp.rotation.set(0, 0, 0); it.grp.scale.set(1, 1, 1);
+      if (r) {
+        it.off.set(r.x, r.y, r.z); it.grp.rotation.y = r.turn; it.grp.scale.set(r.sx, r.sy, 1);
+        if (a && a.u < 1) { const q = start(it, a.how, clamp(a.u)); it.off.x += q.x; it.off.y += q.y; it.off.z += q.z; }
+      }
+      it.grp.position.copy(it.home).add(it.off);
+      if (show(it, it.fill > 0.5 && drilled() ? 1 : 0, fill)) shade = true;
+    }
+    const flight = flights();
+    for (const f of Fast.list) {
+      const u = flight.get(f.i), k = f.leaf ? +f.step.slice(1) : 1e9, mine = k === n;
+      let on = f.leaf && f.carrier.door === D.leaf.door && (k < n || (mine && u > 0)) ? 1 : 0;
+      if (S.focus !== null && f.at.distanceTo(Fast.list[S.focus].at) > 0.2) on = 0;
+      f.on = on; f.out = u > 0 && u < 1 ? (1 - ease(u)) * 0.13 : 0; f.tint = mine || S.focus === f.i ? 1 : 0; f.big = 1;
+    }
+    redraw(shade);
+    return air(dt, 1, 0) || moving || soft.moving;
+  }
+  return { all, of, place, begin, look, points, pose, joins, post };
+})();
+
 /* ---------------------------------------------------------------- from state to picture */
 const start = (it, how, u) => {                                                 // offset (m) and turn of a part on its way in
   const e = ease(u), r = { x: 0, y: 0, z: 0, rot: 0, lean: 0 };
   if (how === 'push') r.z = 0.66 * (1 - e);
+  if (how === 'in') r.z = 0.6 * (1 - e);
+  if (how === 'set') r.y = 0.07 * (1 - e);
+  if (how === 'over') r.y = 0.28 * (1 - e);
+  if (how === 'under') r.y = -0.28 * (1 - e);
+  if (how === 'left') r.x = -0.3 * (1 - e);
+  if (how === 'right') r.x = 0.3 * (1 - e);
   if (how === 'lay') r.z = 0.5 * (1 - ease(clamp((u - 0.6) / 0.4)));
   if (how === 'fit') { const k = 1 - ease(clamp((u - 0.45) / 0.55)); r.y = -0.52 * k; r.z = 0.05 * k; }
   if (how === 'up') { r.y = -0.52 * (1 - e); r.z = 0.05 * (1 - e); }
@@ -166,27 +281,69 @@ const start = (it, how, u) => {                                                 
 };
 const blue = new THREE.Color(COLOR.tape);
 
+/* runs the clock of a step on; for every part that is on its way: how, and how far */
+function advance(dt) {
+  const how = new Map();
+  if (S.t < S.plan.end) S.t = Math.min(S.plan.end, S.t + dt);
+  for (const a of S.plan.acts) {
+    const u = (S.t - a.t0) / a.ms;
+    if (a.items) for (const i of a.items) how.set(i, { how: a.how, u });
+    if (a.run && u > 0 && !(u > 1 && a.over === S.plan)) { a.run(clamp(u)); if (u >= 1) a.over = S.plan; }
+    if (a.look && u > 0 && a.seen !== S.plan) { a.seen = S.plan; UI.again(); }
+    if (a.say !== undefined && u > 0 && u < 1.6) UI.saying(a.say);
+  }
+  return how;
+}
+/* the same for fasteners */
+function flights() {
+  const m = new Map();
+  for (const a of S.plan.acts) if (a.fast) a.fast.forEach((f, i) => m.set(f.i, clamp((S.t - a.t0 - i * a.each) / a.ms, -1, 1)));
+  return m;
+}
+/* brings a value closer to where it should be; .moving: not there yet */
+function softly(dt) {
+  const k = dt > 900 ? 1 : 1 - Math.exp(-dt / 85), f = (c, t, quick) => { const v = c + (t - c) * (quick ? Math.max(k, 0.35) : k); if (Math.abs(v - t) < 0.006) return t; f.moving = true; return v; };
+  f.moving = false;
+  return f;
+}
+/* looks of a part: drawn by Batch, or by its own meshes if it stays half transparent; true: shadows have changed */
+function show(it, hole, fill) {
+  const own = S.focus !== null && fill > Batch.NONE && it.fill > Batch.NONE && it.fill <= Batch.FULL;
+  let shade = false;
+  if (own !== it.own) { it.own = own; Stage.scene[own ? 'add' : 'remove'](it.grp); shade = true; }
+  if (own) {
+    for (const m of it.mats) { m.opacity = it.fill; m.userData.tint.value.set(blue.r, blue.g, blue.b, it.tint); }
+    const dark = it.fill >= Batch.DARK;
+    if (dark !== it.dark) { it.dark = dark; it.grp.traverse(m => { m.castShadow = dark; }); }
+    if (dark) shade = true;
+  }
+  Batch.set(it, own ? 0 : it.fill, hole);
+  return shade;
+}
+function redraw(shade) { const f = Fast.update(), b = Batch.sync(); if (shade || f || b) Stage.shade(); }
+/* the room fades out and in, the laser goes on and off; true: still on its way */
+function air(dt, gone, beam) {
+  let moving = false;
+  S.gone = S.gone === undefined ? gone : lerp(S.gone, gone, dt > 900 ? 1 : 1 - Math.exp(-dt / 110));
+  if (Math.abs(S.gone - gone) > 0.01) moving = true; else S.gone = gone;
+  Stage.roomMats.forEach((m, i) => { m.opacity = i === 0 ? 1 : 1 - S.gone; m.visible = m.opacity > 0.02; });
+  Look.laser.value.y = lerp(Look.laser.value.y, beam, dt > 900 ? 1 : 1 - Math.exp(-dt / 85));
+  if (Math.abs(Look.laser.value.y - beam) > 0.01) moving = true; else Look.laser.value.y = beam;
+  return moving;
+}
+
 let settling = true;
 /* does nothing while only the camera moves; true: something is still on its way */
 function pose(dt, changed = true) {
   if (!changed && !settling && !(S.plan && S.t < S.plan.end)) return false;
-  const st = stepNow(), n = st ? st.no : 1e9, K = D.key, how = new Map();
-  if (st) {
-    if (S.t < S.plan.end) S.t = Math.min(S.plan.end, S.t + dt);
-    for (const a of S.plan.acts) {
-      const u = (S.t - a.t0) / a.ms;
-      if (a.items) for (const i of a.items) how.set(i, { how: a.how, u });
-      if (a.run && u > 0 && !(u > 1 && a.over === S.plan)) { a.run(clamp(u)); if (u >= 1) a.over = S.plan; }
-      if (a.look && u > 0 && a.seen !== S.plan) { a.seen = S.plan; UI.again(); }
-      if (a.say !== undefined && u > 0 && u < 1.6) UI.saying(a.say);
-    }
-  }
+  if (S.mode === 'door') { glueGroup.visible = false; return settling = Leaf.pose(dt); }
+  const st = stepNow(), n = st ? st.no : 1e9, K = D.key, how = st ? advance(dt) : new Map(), soft = softly(dt);
   let moving = !!st && S.t < S.plan.end, shade = false;
   const e = S.explode, boom = ease(clamp(e)) * 1.0, sel = S.sel && items.get(S.sel);
-  const seen = i => st ? (i.kind === 'door' ? (n >= i.step || (n === K.plumb && i.door === 0)) : i.step <= n) : true;
+  const seen = i => st ? (i.kind === 'door' ? (n >= i.step || (n === K.plumb && i.door === 0) || (n === K.check && i.door === D.leaf.door)) : i.step <= n) : true;
   const slope = 0.05;                                                           // how far a tilted door is shown leaning, m
   for (const it of items.values()) {
-    const a = how.get(it.id), on = seen(it) && (!a || a.u > 0), isNew = st && (it.step === n || a || (n === K.adjust && it.door === 3) || (n === K.plumb && it.id === 'Н-02'));
+    const a = how.get(it.id), on = seen(it) && (!a || a.u > 0), isNew = st && n !== K.check && (it.step === n || a || (n === K.adjust && it.door === 3) || (n === K.plumb && it.id === 'Н-02'));
     let fill = 1, edge = 0.5, tint = 0;
     if (it.kind === 'door') { fill = edge = S.mode === 'view' ? S.doorsOn : 1; edge *= 0.5; }
     if (isNew) { tint = 0.9; edge = 0.95; }
@@ -196,14 +353,13 @@ function pose(dt, changed = true) {
     else if (S.kind) { fill = 0; edge = 0.24; }
     else if (it === sel) { tint = 0.9; edge = 1; }
     else if (S.all && it.no === S.all) { tint = 0.9; edge = 0.9; }
-    const k = dt > 900 ? 1 : 1 - Math.exp(-dt / 85), quick = a && a.u > 0 && a.u < 1;
-    const near = (c, t) => { const v = c + (t - c) * (quick ? Math.max(k, 0.35) : k); if (Math.abs(v - t) < 0.006) return t; moving = true; return v; };
-    it.fill = near(it.fill, fill); it.edge = near(it.edge, edge); it.tint = near(it.tint, tint);
+    const quick = a && a.u > 0 && a.u < 1;
+    it.fill = soft(it.fill, fill, quick); it.edge = soft(it.edge, edge, quick); it.tint = soft(it.tint, tint, quick);
 
     // position
     it.off.copy(it.boom).multiplyScalar(boom);
-    it.grp.rotation.set(0, 0, 0);
-    if (it.kind === 'door') it.off.x += (S.doors[it.door] - D.doors.list[it.door].x) * MM;
+    it.grp.rotation.set(0, 0, 0); it.grp.scale.set(1, 1, 1);
+    if (it.kind === 'door') { it.off.x += (S.doors[it.door] - D.doors.list[it.door].x) * MM; if (n === K.check) it.off.z += D.leaf.stand * MM; }
     if (it.slide) it.slide.position.z = S.rods[it.sec] * P.rod_travel * MM;
     if (a && a.u < 1) {
       const r = start(it, a.how, clamp(a.u));
@@ -222,22 +378,13 @@ function pose(dt, changed = true) {
     }
     it.grp.position.copy(it.home).add(it.off);
 
-    // looks: drawn by Batch, or by its own meshes if it stays half transparent
-    const own = S.focus !== null && fill > Batch.NONE && it.fill > Batch.NONE && it.fill <= Batch.FULL;
-    if (own !== it.own) { it.own = own; Stage.scene[own ? 'add' : 'remove'](it.grp); shade = true; }
-    if (own) {
-      for (const m of it.mats) { m.opacity = it.fill; m.userData.tint.value.set(blue.r, blue.g, blue.b, it.tint); }
-      const dark = it.fill >= Batch.DARK;
-      if (dark !== it.dark) { it.dark = dark; it.grp.traverse(m => { m.castShadow = dark; }); }
-      if (dark) shade = true;
-    }
-    Batch.set(it, own ? 0 : it.fill, it.fill > 0.5 ? 1 : 0);
+    if (show(it, it.fill > 0.5 ? 1 : 0, fill)) shade = true;
   }
 
   // fasteners
-  const flight = new Map();
-  if (st) for (const a of S.plan.acts) if (a.fast) a.fast.forEach((f, i) => flight.set(f.i, clamp((S.t - a.t0 - i * a.each) / a.ms, -1, 1)));
+  const flight = st ? flights() : new Map();
   for (const f of Fast.list) {
+    if (f.leaf) { f.on = f.kind !== 'dset' && f.kind !== 'dmid' && f.kind !== 'dadj' && f.carrier.fill > 0.5 && S.focus === null && !S.kind ? 1 : 0; f.out = f.tint = 0; f.big = 1; continue; }      // the door comes with its rollers; its screws are inside
     const u = flight.get(f.i), mine = st && f.step === n && !f.shop;
     let on = st ? (f.step < n || (f.step === n && (f.shop ? 1 : u > 0))) : 1, out = 0;
     if (f.to && !f.d1 && !mine && e < 0.01) on = 0;                            // dowels vanish into the wall once they are in
@@ -249,20 +396,13 @@ function pose(dt, changed = true) {
     if (st && f.carrier && how.has(f.carrier.id) && how.get(f.carrier.id).u <= 0) on = 0;
     f.on = on ? 1 : 0; f.out = out; f.tint = mine || S.kind || S.focus === f.i ? 1 : 0; f.big = S.kind ? 1.6 : 1;
   }
-  if (Fast.update()) shade = true;
-  if (Batch.sync()) shade = true;
-  if (shade) Stage.shade();
+  redraw(shade);
 
   // room
   const gone = Math.max(ease(clamp(e * 2.6)), S.iso ? 1 : 0, S.kind ? 0.75 : 0);
-  S.gone = S.gone === undefined ? gone : lerp(S.gone, gone, dt > 900 ? 1 : 1 - Math.exp(-dt / 110));
-  if (Math.abs(S.gone - gone) > 0.01) moving = true; else S.gone = gone;
-  Stage.roomMats.forEach((m, i) => { m.opacity = i === 0 ? 1 : 1 - S.gone; m.visible = m.opacity > 0.02; });
-  const beam = st && n < K.top && !S.iso && S.focus === null ? 1 : 0;
-  Look.laser.value.y = lerp(Look.laser.value.y, beam, dt > 900 ? 1 : 1 - Math.exp(-dt / 85));
-  if (Math.abs(Look.laser.value.y - beam) > 0.01) moving = true; else Look.laser.value.y = beam;
+  if (air(dt, gone, st && n <= K.form && !S.iso && S.focus === null ? 1 : 0)) moving = true;
   glueGroup.visible = !!st && n === K.back;
-  return settling = moving;
+  return settling = moving || soft.moving;
 }
 /* a door hangs from its top: the lower end stands further out */
 function leanDoor(it, d) {
@@ -294,7 +434,7 @@ function whole(e) {
 }
 function lookView(name, ms, e = S.explode, go = Stage.go) {
   const [t0, l0, fov] = VIEWS[name], k = name === 'iso' ? ease(e) : 0, th = t0 + 13 * k, el = l0 + 9 * k;      // taken apart, it is seen from further round: the doors no longer hide the inside
-  let pts = whole(e);
+  let pts = S.mode === 'door' ? Leaf.points(S.leaf) : whole(e);
   if (S.iso && S.sel) pts = isoPoints();
   go(Stage.fit(pts, th * RAD, el * RAD, fov, S.dims ? 0.24 : 0.1), ms);
 }
@@ -336,6 +476,7 @@ function lookStep(no, ms = 900) {
   else if (no === K.bottom && S.plan.acts.some(a => a.look && S.t >= a.t0)) {    // the corner at Б-02: how far the track stands back
     box = [near(P.W - 190, P.W + 100), [P.D - 110, P.D + 20], [0, 120]]; th = 32; el = 36;
   }
+  else if (no === K.check) { const d = D.doors.list[D.leaf.door]; box = [near(d.x - 420, d.x + P.door_w + 420), [P.D - 200, P.D + D.leaf.stand], [0, P.H - 60]]; th = 20; el = 9; }
   else if (no >= K.bottom) { th = 24; el = 14; }
   const pts = boxPoints(box);
   if (!shelf && S.dims) for (const d of s.dims) for (const q of [d.a, d.b]) pts.push(V3(q).add(V3(d.off)));      // sizes stay on the screen too

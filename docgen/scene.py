@@ -47,13 +47,12 @@ def door_boxes(M, P):
     n, w = P["n_doors"], P["door_w"]
     step = (P["L_open"] - w) / (n - 1)
     y0, y1 = M["tracks"]["top"][1]
-    half = (y1 - y0) / 2
     out = []
     for i in range(n):
         lane = 0 if P["tracks"][i] == P["rear_doors"] else 1
-        ya = y0 + lane * half + (half - P["prof_d"]) / 2
+        ya = y0 + P["top_lane"][lane] - P["prof_d"] / 2
         x = P["t_w"] + i * step
-        out.append({"id": f"Дверь {i + 1}", "no": i + 1, "lane": lane, "box": [(x, x + w), (ya, ya + P["prof_d"]), (15, 15 + P["door_h"])]})
+        out.append({"id": f"Дверь {i + 1}", "no": i + 1, "lane": lane, "box": [(x, x + w), (ya, ya + P["prof_d"]), (P["door_z"], P["door_z"] + P["door_h"])]})
     return out
 
 

@@ -45,11 +45,12 @@ const Overlay = (() => {
     'замер': { w: 2, color: COLOR.tape, plate: { back: COLOR.tape, color: '#fff', size: 16 } },
   };
   function dim(d, few) {                                                        // few: the only size of a step, shown however short its line is
-    const st = STYLE[d.kind], a0 = V3(d.a), b0 = V3(d.b), off = V3(d.off), a1 = a0.clone().add(off), b1 = b0.clone().add(off);
+    const st = STYLE[d.kind], a0 = V3(d.a), b0 = V3(d.b), off = V3(d.off), a1 = a0.clone().add(off), b1 = b0.clone().add(off), real = a0.distanceTo(b0) / MM;
+    if (d.on) for (const q of [a0, b0, a1, b1]) carry(items.get(d.on), q);      // goes with its part
     const A = Stage.project(a1), B = Stage.project(b1), len = Math.hypot(B[0] - A[0], B[1] - A[1]);
     if (len < (few ? 4 : 15) || A[2] > 1 || B[2] > 1) return;
     if (d.kind === 'луч' && !(shown(...A) && shown(...B))) return;
-    const real = a0.distanceTo(b0) / MM, text = d.name || (d.kind === 'шаг' ? 'шаг ' : '') + (d.pre || '') + fmt(real, d.d ?? 1);
+    const text = d.name || (d.kind === 'шаг' ? 'шаг ' : '') + (d.pre || '') + fmt(real, d.d ?? 1);
     g.font = `${st.plate.weight || 700} ${st.plate.size}px ${NUMS}`;
     const tw = textWidth(text) + 12, ang = Math.atan2(B[1] - A[1], B[0] - A[0]), along = Math.abs(Math.cos(ang)) * tw + Math.abs(Math.sin(ang)) * (st.plate.size + 6);
     // the number stands in the middle of its line; if that place is taken it moves along the line, or to its other side
@@ -59,6 +60,7 @@ const Overlay = (() => {
       if (len >= along + 16) for (const k of [0.5, 0.62, 0.38, 0.74, 0.26, 0.86, 0.14]) if (Math.min(k, 1 - k) * len > along / 2 + 9) spots.push(on(k));
       const nx = -Math.sin(ang), ny = Math.cos(ang), s = ny > 0 || (Math.abs(ny) < 0.2 && nx < 0) ? -1 : 1, h = Math.abs(nx) * tw / 2 + Math.abs(ny) * 11 + 5, [x, y] = on(0.5);
       for (const q of [s, -s]) spots.push([x + nx * q * h, y + ny * q * h]);
+      if (few) for (const v of [21, -21, 42, -42]) for (const q of [s, -s]) spots.push([x + nx * q * h, y + ny * q * h + v]);
     }
     const mark = log.length, spot = spots.find(([x, y]) => shown(x, y) && !hit([x - tw / 2, y - 11, x + tw / 2, y + 11]));
     if (!spot) return;
@@ -72,7 +74,7 @@ const Overlay = (() => {
   }
   /* outline of a box, front edges only */
   function outline(it, w, color) {
-    const b = it.box, c = [0, 1].flatMap(i => [0, 1].flatMap(j => [0, 1].map(k => Stage.project(V(b[0][i], b[1][j], b[2][k]).sub(it.home).applyEuler(it.grp.rotation).add(it.grp.position)))));
+    const b = it.box, c = [0, 1].flatMap(i => [0, 1].flatMap(j => [0, 1].map(k => Stage.project(carry(it, V(b[0][i], b[1][j], b[2][k]))))));
     const at = (i, j, k) => c[i * 4 + j * 2 + k], p = Stage.camera.position, q = it.grp.position, [sx, sy, sz] = boxSize(b).map(v => v / 2);
     const f = { x0: p.x < q.x - sx, x1: p.x > q.x + sx, y0: p.z < q.z - sz, y1: p.z > q.z + sz, z0: p.y < q.y - sy, z1: p.y > q.y + sy };
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
@@ -129,8 +131,8 @@ const Overlay = (() => {
     });
   }
   function draw() {
-    const st = stepNow(), sel = S.sel && items.get(S.sel), busy = Stage.flying;
-    const any = st || sel || S.all || S.focus !== null || (S.dims && !busy && S.explode < 0.01);
+    const st = stepNow(), leaf = leafNow(), sel = S.sel && items.get(S.sel), busy = Stage.flying;
+    const any = st || leaf || sel || S.all || S.focus !== null || (S.dims && !busy && S.explode < 0.01);
     if (any || inked) { g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, Stage.vw, Stage.vh); }
     if (!!any !== inked) { inked = !!any; canvas.style.visibility = inked ? '' : 'hidden'; }      // an empty sheet costs nothing
     taken = []; log = []; top = [];
@@ -139,6 +141,7 @@ const Overlay = (() => {
     UI.reserve(taken);
     if (S.iso && sel) { outline(sel, 1.8, COLOR.ink); kromka(sel); partDims(sel); }
     else if (S.focus !== null) focusTag();
+    else if (leaf) door(leaf, sel, busy);
     else {
       if (sel) { outline(sel, 2.4, COLOR.ink); const c = Stage.project(sel.grp.position); plate(sel.no, c[0], c[1], { back: COLOR.ink, color: '#fff', size: 17, force: true }); }
       if (S.all) for (const it of items.values()) if (it.no === S.all && it !== sel) { const c = Stage.project(it.grp.position); plate(it.no, c[0], c[1], { back: COLOR.tape, color: '#fff', size: 14 }); }
@@ -149,6 +152,7 @@ const Overlay = (() => {
         for (const id of st.new) { const it = items.get(id); if (it.kind === 'strip' || it === sel || it.edge < 0.4) continue; for (const k of [0.62, 0.8, 0.36, 0.5]) { const c = tagSpot(it, k); if (plate(it.no, c[0], c[1], { back: COLOR.tape, color: '#fff', size: 17, rim: '#fff' })) break; } }
         for (const d of D.doors.list) { const it = items.get(`Дверь ${d.no}/0`); if (it.tint > 0.4 && !sel) { const c = Stage.project(V(S.doors[d.no - 1] + P.door_w / 2, d.y[1], P.H * 0.53).add(it.off).sub(V(S.doors[d.no - 1] - d.x, 0, 0))); plate(`дверь ${d.no}`, c[0], c[1], { back: COLOR.tape, color: '#fff', size: 17, rim: '#fff' }); } }
         for (const id of ['Н-01', 'Н-02']) { const it = items.get(id); if (it.tint > 0.4 && it !== sel) for (const k of [0.5, 0.8, 0.94]) { const c = Stage.project(V(lerp(...it.box[0], k), P.D, 0).setY(0).setZ(0).add(it.grp.position.clone().setX(0))); if (plate(id, c[0], c[1], { back: COLOR.tape, color: '#fff', size: 17 })) break; } }
+        if (st.no === D.key.check) { const it = items.get(`Дверь ${D.leaf.door + 1}/0`), c = Stage.project(carry(it, V3([D.doors.list[D.leaf.door].x + P.door_w / 2, it.box[1][1], P.H * 0.13]))); if (it.edge > 0.2) plate(`дверь ${D.leaf.door + 1} из ${D.doors.list.length}`, c[0], c[1], { back: COLOR.tape, color: '#fff', size: 17, rim: '#fff' }); }
         if (st.no === D.key.rods) for (const r of D.rods) { const c = Stage.project(items.get(r.id).grp.position); if (items.get(r.id).edge > 0.4) plate('Ш-01', c[0], c[1], { back: COLOR.tape, color: '#fff', size: 15 }); }
         if (done && !busy) { if (S.dims) st.dims.forEach(d => dim(d, st.dims.length === 1)); }
       }
@@ -159,11 +163,38 @@ const Overlay = (() => {
     top.forEach(f => f());
   }
   /* a tag sits where the part is wide enough and away from the middle, where dimensions run */
-  const tagSpot = (it, k) => { const b = it.box, v = it.kind === 'vertical' ? V((b[0][0] + b[0][1]) / 2, b[1][1], lerp(b[2][0], b[2][1], k + 0.1)) : it.kind === 'back' ? V((b[0][0] + b[0][1]) / 2, b[1][1], lerp(b[2][0], b[2][1], k)) : it.kind === 'shelf' ? V(lerp(b[0][0], b[0][1], k), b[1][1], (b[2][0] + b[2][1]) / 2) : V((b[0][0] + b[0][1]) / 2, b[1][1], lerp(b[2][0], b[2][1], k - 0.1)); return Stage.project(v.sub(it.home).applyEuler(it.grp.rotation).add(it.grp.position)); };
+  const tagSpot = (it, k) => { const b = it.box, v = it.kind === 'vertical' ? V((b[0][0] + b[0][1]) / 2, b[1][1], lerp(b[2][0], b[2][1], k + 0.1)) : it.kind === 'back' ? V((b[0][0] + b[0][1]) / 2, b[1][1], lerp(b[2][0], b[2][1], k)) : it.kind === 'shelf' ? V(lerp(b[0][0], b[0][1], k), b[1][1], (b[2][0] + b[2][1]) / 2) : V((b[0][0] + b[0][1]) / 2, b[1][1], lerp(b[2][0], b[2][1], k - 0.1)); return Stage.project(carry(it, v)); };
+  /* one door on the workshop's table */
+  function door(s, sel, busy) {
+    markers(s);
+    if (sel && sel.edge > 0.4) { outline(sel, 2.4, COLOR.ink); const c = Stage.project(sel.grp.position); plate(sel.no, c[0], c[1], { back: COLOR.ink, color: '#fff', size: 17, force: true }); }
+    const n = S.leaf, still = S.t >= S.plan.end && !busy, close = Stage.vh / (Stage.cam.size * 1000) > 0.6;   // more than 0.6 px per mm: only the lower end is in the picture
+    if (still && S.dims) s.dims.forEach(d => dim(d, true));
+    if (still && S.dims && n === 3) heights();
+    for (const it of Leaf.all()) {
+      if (it === sel || it.edge < 0.4 || n > 5 || (n === 5 && !Leaf.post(it))) continue;
+      const b = it.box, long = Leaf.post(it) ? 2 : it.no === 'Д-01' ? null : 0, p = k => { const q = b.map(v => (v[0] + v[1]) / 2); q[1] = b[1][1]; if (long !== null) q[long] = lerp(...b[long], k); if (n === 3) q[2] = b[2][0] + (close ? 70 : P.door_h * k); if (n === 4 && close) { q[0] = b[0][0] + 55; if (long === null) q[2] = b[2][it.id.endsWith('/6') ? 1 : 0] + (it.id.endsWith('/6') ? -22 : 22); } return carry(it, V3(q)); };
+      for (const k of n === 1 ? [1] : [0.5, 0.64, 0.36, 0.78]) {
+        const c = Stage.project(p(k));
+        if (n === 1) { const low = Stage.project(carry(it, V(b[0][1], (b[1][0] + b[1][1]) / 2, b[2][0]))); c[0] = low[0]; c[1] = low[1] + 20; if (it.no === 'Д-01') continue; }
+        if (plate(it.no, c[0], c[1], { back: COLOR.tape, color: '#fff', size: 17, rim: '#fff' })) break;
+      }
+    }
+  }
+  /* heights of the holes: one column of numbers between the uprights, for both at once */
+  function heights() {
+    const [a, b] = ['Д-02', 'Д-06'].map(no => Leaf.of(no)[0]), rows = D.doors.holes.filter(h => h[0] === 'Д-02').map(([, y, z]) => ({ z, ends: [a, b].map(it => Stage.project(carry(it, V(it === a ? it.box[0][0] : it.box[0][1], it.box[1][0] + y, it.box[2][0] + z)))) }));
+    const on = rows.filter(r => r.ends.every(q => shown(...q))).sort((p, q) => q.z - p.z), x = r => (r.ends[0][0] + r.ends[1][0]) / 2, at = on.map(r => (r.ends[0][1] + r.ends[1][1]) / 2);
+    for (let k = 0; k < 40; k++) for (let i = 1; i < at.length; i++) { const d = 23 - (at[i] - at[i - 1]); if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; } }
+    on.forEach((r, i) => {
+      for (const q of r.ends) { line(q, [x(r), at[i]], 1, '#48535a'); g.beginPath(); g.arc(q[0], q[1], 2.6, 0, 7); g.fillStyle = COLOR.ink; g.fill(); }
+      if (plate(fmt(r.z), x(r), at[i], { ...STYLE['размер'].plate, back: '#fff', rim: '#9aa4a8', force: true })) log[log.length - 1] = { text: fmt(r.z), kind: 'размер', real: r.z };
+    });
+  }
   function markers(st) {
     const v = new THREE.Vector3(), seen = [];
     for (const f of Fast.list) {
-      if (f.step !== st.no || f.shop || !f.on || f.kind === 'саморез' || f.kind === 'дюбель' || f.kind === 'rodscr' || f.kind === 'cap' || f.kind === 'capb') continue;
+      if (f.step !== st.no || (f.leaf && f.carrier.door !== D.leaf.door) || f.shop || !f.on || f.kind === 'саморез' || f.kind === 'дюбель' || f.kind === 'rodscr' || f.kind === 'cap' || f.kind === 'capb') continue;
       const p = Stage.project(Fast.where(f, v));
       if (seen.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 7)) continue;
       seen.push(p);

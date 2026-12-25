@@ -700,31 +700,29 @@ class Figs:
         return c
 
     # ------------------------------------------------ doors
+    def track_section(self, which):
+        """The maker's section of a track in the room (depth, height). The shop card and the catalogue differ by 1 or 2, the design
+        takes the larger: the section is stretched to it, so that a drawing agrees with its own dimensions."""
+        (y0, y1), (z0, z1) = self.M["tracks"][which][1:]
+        loop = self.P["_profiles"][{"top": "ttop", "bottom": "tbot"}[which]][0]
+        ky, kz = (y1 - y0) / max(a for a, _ in loop), (z1 - z0) / max(b for _, b in loop)
+        return [(y0 + a * ky, z1 - b * kz if which == "top" else z0 + b * kz) for a, b in loop]
+
     def track_top(self, o):
-        """Two-channel top track, envelope from the catalogue, wall thickness for the picture only."""
-        c, (y0, y1), (z0, z1), t = o.c, self.M["tracks"]["top"][1], self.M["tracks"]["top"][2], 1.4
-        ym = (y0 + y1) / 2
+        c = o.c
         c.win = o.win
-        c.poly([o.p(*q) for q in ((y0, z0), (y0, z1), (y1, z1), (y1, z0), (y1 - t, z0), (y1 - t, z1 - t), (ym + t / 2, z1 - t), (ym + t / 2, z0), (ym - t / 2, z0),
-                                  (ym - t / 2, z1 - t), (y0 + t, z1 - t), (y0 + t, z0))], BLACK, BLACK, 0.1)
+        c.poly([o.p(*q) for q in self.track_section("top")], BLACK, BLACK, 0.1)
         c.win = None
 
     def track_bottom(self, o, dy=0.0):
-        c, (y0, y1), (z0, z1) = o.c, self.M["tracks"]["bottom"][1], self.M["tracks"]["bottom"][2]
+        c = o.c
         c.win = o.win
-        t = 1.4
-        c.poly([o.p(y + dy, z) for y, z in ((y0, z0), (y1, z0), (y1, z0 + t), (y0, z0 + t))], BLACK, BLACK, 0.1)
-        for yc in self.lanes():
-            for s in (-1, 1):
-                pts = ((yc + s * 11, t), (yc + s * 7.5, z1), (yc + s * 4, z1), (yc + s * 4, z1 - 1.4), (yc + s * 6.4, z1 - 1.4), (yc + s * 8.6, t))
-                c.poly([o.p(y + dy, z) for y, z in pts], BLACK, BLACK, 0.1)
+        c.poly([o.p(y + dy, z) for y, z in self.track_section("bottom")], BLACK, BLACK, 0.1)
         c.win = None
 
     def lanes(self):
         """Middle of the rear and of the front running channel of the bottom track."""
-        (y0, y1) = self.M["tracks"]["bottom"][1]
-        w = (y1 - y0) / 2
-        return [y0 + w / 2 - 1.5, y1 - w / 2 + 1.5]
+        return [self.M["tracks"]["bottom"][1][0] + v for v in self.P["bot_lane"]]
 
     def door_side(self, o, lane, dy=0.0, part=None):
         """Door seen from its edge: profile and filling; rollers as symbols."""
@@ -733,8 +731,7 @@ class Figs:
         (y0, y1), (z0, z1) = d["box"][1], d["box"][2]
         c.win = o.win
         c.poly([o.p(y + dy, z) for y, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))], LIGHT, BLACK, 0.4)
-        ym = (y0 + y1) / 2 + dy
-        for y in (ym - 5, ym + 5):
+        for y in (y0 + v + dy for v in self.P["slot_y"]):      # the groove for the шлегель
             c.line(*o.p(y, z0), *o.p(y, z1), 0.18)
         c.win = None
         return y0 + dy, y1 + dy, z0, z1
@@ -893,14 +890,8 @@ class Figs:
         c.win = None
         keep = self.M["tracks"]["bottom"]
         self.M["tracks"]["bottom"] = [keep[0], keep[1], (1.4, keep[2][1] + 1.4)]
-        c.win = win
         y0, y1 = keep[1]
-        c.poly([o.p(y0, 1.4), o.p(y1, 1.4), o.p(y1, 2.8), o.p(y0, 2.8)], BLACK, BLACK, 0.1)
-        for yc in self.lanes():
-            for s in (-1, 1):
-                pts = ((yc + s * 11, 2.8), (yc + s * 7.5, 9.4), (yc + s * 4, 9.4), (yc + s * 4, 8), (yc + s * 6.4, 8), (yc + s * 8.6, 2.8))
-                c.poly([o.p(y, z) for y, z in pts], BLACK, BLACK, 0.1)
-        c.win = None
+        self.track_bottom(o)
         self.M["tracks"]["bottom"] = keep
         c.leader(*o.p(self.lanes()[0], 0.8), 125, 76, "две полосы ленты по всей длине", 8)
         c.lines(123, 20, ["Пол под направляющей —", "чистый, сухой, без пыли.", "", "Лента держит только", "на гладком покрытии."], 8.5)

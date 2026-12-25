@@ -3,7 +3,7 @@ const UI = (() => {
   const body = document.body, panel = $('#panel'), bar = $('#bar'), tape = $('#tape'), run = $('#run'), capBox = $('#cap'), note = $('#note');
   const icon = d => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
   const I = { down: '<path d="M12 4v15M5 12l7 7 7-7"/>', up: '<path d="M12 20V5M5 12l7-7 7 7"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', again: '<path d="M5 12a7 7 0 1 0 2.4-5.3M5 4v4h4"/>', ok: '<path d="M5 13l4.5 4.5L19 7"/>' };
-  let page = 'main', relook = null, done = new Set(store.get('done', [])), form = store.get('form', {}), show = { view: false, step: true };
+  let page = 'main', relook = null, done = new Set(store.get('done', [])), made = new Set(store.get('made', [])), form = store.get('form', {}), show = { view: false, step: true, door: true };
   Object.defineProperty(S, 'dims', { get: () => show[S.mode], set: v => { show[S.mode] = v; } });
 
   // ---------------------------------------------------------------- text of the instruction, untouched; part numbers become buttons
@@ -26,6 +26,11 @@ const UI = (() => {
   function pieces(no) { return [...items.values()].filter(i => i.no === no); }
   function pickNo(no, all = false) {
     const list = pieces(no), n = S.mode === 'step' ? S.step : 1e9;
+    if (S.mode === 'door') {                                                    // the door on the table first, whatever else has this number
+      const on = Leaf.of(no).filter(i => Leaf.place(S.leaf, i));
+      if (on.length) return select(on[0].id, all || on.length > 1);
+      setMode('view');
+    }
     const it = list.find(i => i.step === n) || [...list].reverse().find(i => i.step <= n) || list[0];
     if (!it) return;
     if (it.step > n) setMode('view');
@@ -44,17 +49,18 @@ const UI = (() => {
   function unselect() { const was = S.iso; S.sel = S.all = null; S.iso = false; page = 'main'; render(); if (was) home(); Stage.touch(); }
   function isolate(on) { S.iso = on; S.all = null; on ? look(() => lookItem(S.sel)) : home(); render(); Stage.touch(); }
   function look(f) { relook = f; f(); }
-  const home = ms => look(() => S.mode === 'step' ? lookStep(S.step, ms) : lookView(viewName || 'iso', ms));
+  const home = ms => look(() => S.mode === 'step' ? lookStep(S.step, ms) : S.mode === 'door' ? Leaf.look(S.leaf, ms) : lookView(viewName || 'iso', ms));
   let viewName = 'iso';
 
   // ---------------------------------------------------------------- one fastener close up
   let row = [];
-  function focusKind(kind) { row = Fast.list.filter(f => f.kind === kind && f.step === S.step && !f.shop); showFast(0); }
+  function focusKind(kind) { const now = S.mode === 'door' ? leafNow().no : S.step; row = Fast.list.filter(f => f.kind === kind && f.step === now && !f.shop && (!f.leaf || f.carrier.door === D.leaf.door)); showFast(0); }
   function showFast(i) {
     const f = row[(i + row.length) % row.length], k = row.indexOf(f), no = q => items.get(q)?.no || q, h = f.hosts.map(no);
     S.focus = f.i; S.sel = null; S.t = S.plan ? S.plan.end : 0;
     const text = { 'конфирмат': () => `через ${h[0]} в ${h[1]}`, 'полкодержатель': () => `в ${h[0]}, под ${no(f.shelf)}`, 'уголок для полок': () => `${h[0]} и ${h[1]}`, 'уголок к стене': () => `${h[0]} и ${f.to}`, 'саморез': () => `в ${h[0]}`,
-      'дюбель': () => `${h[0]}: ${f.to}`, 'дюбель Б-01': () => `через ${h[0]}: ${f.to}`, cap: () => `на ${h[0]}`, capb: () => `на ${h[0]}`, rodscr: () => `${h[0]} к ${h[1]}`, stop: () => 'в дорожке Н-02', stopu: () => 'в канале Н-01', clip: () => `на ${h[0]}, дверь ${items.get(f.hosts[0]).door + 1}` }[f.kind]();
+      'дюбель': () => `${h[0]}: ${f.to}`, 'дюбель Б-01': () => `через ${h[0]}: ${f.to}`, cap: () => `на ${h[0]}`, capb: () => `на ${h[0]}`, rodscr: () => `${h[0]} к ${h[1]}`, stop: () => 'в дорожке Н-02', stopu: () => 'в канале Н-01', clip: () => `на ${h[0]}, дверь ${items.get(f.hosts[0]).door + 1}`,
+      dset: () => `через ${h[0]} в ${h[1]}`, dmid: () => `через ${h[0]} в ${h[1]}`, dadj: () => `в ${h[0]}, самое нижнее отверстие`, dlow: () => `в ${h[0]}, снизу`, dup: () => `в ${h[0]}, сверху` }[f.kind]();
     capBox.replaceChildren(el('p', {}, el('b', {}, cap1(D.names[f.kind])), text),
       el('div', { class: 'row' }, el('button', { 'aria-label': 'Предыдущий', onclick: () => showFast(k - 1) }, icon(I.left)), el('span', { style: 'align-self:center;white-space:nowrap' }, `${k + 1} из ${row.length}`),
         el('button', { 'aria-label': 'Следующий', onclick: () => showFast(k + 1) }, icon(I.right)), el('button', { onclick: () => clearFocus(true) }, 'Закрыть')));
@@ -69,12 +75,23 @@ const UI = (() => {
     clearFocus(false); Tween.clear();
     S.mode = m; S.sel = S.all = S.kind = null; S.iso = false; page = 'main';
     if (m === 'view') { S.plan = null; S.explode = 0; S.wedge = S.plumb = 0; S.doors = [...Doors.home]; for (const k in S.rods) S.rods[k] = 0; viewName = 'iso'; say(''); }
-    else { S.explode = 0; S.doorsOn = 1; viewName = null; startStep(S.step ||= store.get('step', 1)); tapeTo(S.step); }
+    else if (m === 'step') { S.explode = 0; S.doorsOn = 1; viewName = null; startStep(S.step ||= store.get('step', 1)); tapeTo(S.step); }
+    else { S.explode = 0; S.doorsOn = 1; viewName = null; say(''); Leaf.begin(S.leaf ||= store.get('leaf', 1)); }
     body.dataset.mode = m;
-    render(); layout(); home(quiet ? 1 : 900);
+    render(); layout(); home(quiet ? 1 : 900); Stage.touch();                    // parts, not only the camera: the other picture has other parts
     location.hash !== hash() && history.replaceState(null, '', hash());
   }
-  const hash = () => S.mode === 'step' ? `#step=${S.step}` : '#';
+  const hash = () => S.mode === 'step' ? `#step=${S.step}` : S.mode === 'door' ? `#door=${S.leaf}` : '#';
+  const go = n => S.mode === 'door' ? setLeaf(n) : setStep(n), now = () => S.mode === 'door' ? S.leaf : S.step;
+  function setLeaf(n) {
+    n = clamp(n, 1, D.leaf.steps.length);
+    clearFocus(false); say('');
+    S.leaf = n; S.sel = S.all = S.kind = null; S.iso = false; page = 'main'; viewName = null;
+    store.set('leaf', n);
+    if (S.mode !== 'door') return setMode('door');
+    Leaf.begin(n); render(); panel.scrollTop = 0; home();
+    history.replaceState(null, '', hash());
+  }
   function setStep(n) {
     n = clamp(n, 1, D.steps.length);
     clearFocus(false); say('');
@@ -129,10 +146,10 @@ const UI = (() => {
     for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
     $('#dims').setAttribute('aria-pressed', S.dims);
     for (const b of document.querySelectorAll('#views [data-view]')) b.setAttribute('aria-pressed', b.dataset.view === viewName);
-    const was = panel.scrollTop, same = panel.dataset.page === page + S.mode + S.step + S.sel;
+    const was = panel.scrollTop, key = page + S.mode + now() + S.sel, same = panel.dataset.page === key;
     bar.replaceChildren(); live = null;
-    panel.replaceChildren(...{ main: () => S.mode === 'step' ? stepPanel() : viewPanel(), part: partPanel, find: findPanel, steps: stepsPanel, draft: draftPanel, costs: costsPanel }[page]());
-    panel.dataset.page = page + S.mode + S.step + S.sel;
+    panel.replaceChildren(...{ main: { step: stepPanel, door: leafPanel, view: viewPanel }[S.mode], part: partPanel, find: findPanel, steps: stepsPanel, draft: draftPanel, costs: costsPanel }[page]());
+    panel.dataset.page = key;
     panel.scrollTop = same ? was : 0;
     if (S.mode === 'step') { mark(S.step); ticks(); }
     layout();
@@ -185,14 +202,28 @@ const UI = (() => {
   function setDoors(on) { Tween.to('doorsOn', S.doorsOn, on ? 1 : 0, 350, v => { S.doorsOn = v; doors(); }); $('#nodoors')?.setAttribute('aria-pressed', !on); }
 
   function stepPanel() {
-    const s = D.steps[S.step - 1], n = s.no, ok = done.has(n);
-    bar.replaceChildren(el('button', { class: 'btn', disabled: n === 1, onclick: () => setStep(n - 1), 'aria-label': 'Предыдущий шаг' }, icon(I.left)),
+    const s = D.steps[S.step - 1];
+    walk(s.no, D.steps.length, s.no + 1);
+    return [el('div', { class: 'path' }, el('button', { onclick: () => { page = 'steps'; render(); } }, 'Все шаги'), el('span', {}, s.where.join(', '))), ...words(s, done, 'done', s.no)];
+  }
+  /* the same for the door that the workshop puts together */
+  function leafPanel() {
+    const s = leafNow(), n = S.leaf;
+    walk(n, D.leaf.steps.length, D.leaf.steps[n]?.no);
+    return [el('div', { class: 'leafs', role: 'group', 'aria-label': 'Шаги сборки двери' }, D.leaf.steps.map((q, i) => el('button', { class: made.has(i + 1) ? 'done' : null, 'aria-current': i + 1 === n ? 'step' : null, 'aria-label': `Шаг ${q.no}. ${q.title}`, onclick: () => setLeaf(i + 1) }, q.no))),
+      el('p', { class: 'sub', id: 'whose' }, 'Собирает цех. На экране дверь стоит лицом к вам, на столе она лежит лицом вверх.'), ...words(s, made, 'made', n)];
+  }
+  function walk(n, last, next) {
+    bar.replaceChildren(el('button', { class: 'btn', disabled: n === 1, onclick: () => go(n - 1), 'aria-label': 'Предыдущий шаг' }, icon(I.left)),
       el('button', { class: 'btn', onclick: replay }, icon(I.again), 'Повторить'),
-      n === D.steps.length ? el('button', { class: 'btn main grow', onclick: () => setMode('view') }, 'К обзору') : el('button', { class: 'btn main grow', onclick: () => setStep(n + 1) }, `К шагу ${n + 1}`, icon(I.right)));
-    const fast = s.fast.map(([k, name, q], i) => { const t = `${name} (${q} шт.)`, end = i < s.fast.length - 1 ? ',' : '.'; return [' ', D.fast.some(f => f.kind === k && f.step === n) ? el('span', { class: 'nb' }, el('button', { class: 'fs', 'data-kind': k, onclick: () => focusKind(k) }, t), end) : t + end]; });
+      n === last ? el('button', { class: 'btn main grow', onclick: () => setMode('view') }, 'К обзору') : el('button', { class: 'btn main grow', onclick: () => go(n + 1) }, `К шагу ${next}`, icon(I.right)));
+  }
+  /* text of a step; ticks: where its mark is kept */
+  function words(s, ticks, key, n) {
+    const ok = ticks.has(n);
+    const fast = s.fast.map(([k, name, q], i) => { const t = `${name} (${q} шт.)`, end = i < s.fast.length - 1 ? ',' : '.'; return [' ', D.fast.some(f => f.kind === k && f.step === s.no) ? t.length < 36 ? el('span', { class: 'nb' }, el('button', { class: 'fs', 'data-kind': k, onclick: () => focusKind(k) }, t), end) : el('button', { class: 'fs', 'data-kind': k, onclick: () => focusKind(k) }, t + end) : t + end]; });      // a long name takes the comma with it, or the comma would start a line
     const extra = s.extra && s.extra.split(/^(Материал:|Крепёж:)/).filter(Boolean);
-    return [el('div', { class: 'path' }, el('button', { onclick: () => { page = 'steps'; render(); } }, 'Все шаги'), el('span', {}, s.where.join(', '))),
-      el('h2', { id: 'title' }, `Шаг ${n}. ${s.title}`),
+    return [el('h2', { id: 'title' }, `Шаг ${s.no}. ${s.title}`),
       el('div', { class: 'facts' },
         el('p', { id: 'who' }, el('b', {}, 'Сборщиков:'), ` ${s.people}.`),
         s.parts ? el('p', { id: 'parts' }, el('b', {}, 'Детали:'), ' ', rich(s.parts + '.')) : null,
@@ -201,12 +232,13 @@ const UI = (() => {
         el('p', { id: 'tools' }, el('b', {}, 'Инструмент:'), ` ${s.tools}.`)),
       el('ol', { class: 'do' }, s.do.map(t => el('li', {}, rich(t)))),
       s.form ? formBlock(s) : null,
+      s.norms?.length ? el('dl', { class: 'norms' }, s.norms.map(([a, b]) => [el('dt', {}, rich(a)), el('dd', {}, b)])) : null,
       el('div', { class: 'box check' }, el('p', { id: 'check' }, el('b', {}, 'Контроль:'), ' ', rich(s.check)),
-        el('button', { class: 'btn', id: 'ok', 'aria-pressed': ok, onclick: () => { ok ? done.delete(n) : done.add(n); store.set('done', [...done]); render(); } }, ok ? icon(I.ok) : null, ok ? 'Контроль сошёлся' : 'Отметить: сошлось')),
+        el('button', { class: 'btn', id: 'ok', 'aria-pressed': ok, onclick: () => { ok ? ticks.delete(n) : ticks.add(n); store.set(key, [...ticks]); render(); } }, ok ? icon(I.ok) : null, ok ? 'Контроль сошёлся' : 'Отметить: сошлось')),
       s.stop ? el('div', { class: 'box stop' }, el('p', { id: 'stop' }, el('b', {}, 'Стоп:'), ' ', rich(s.stop))) : null,
       s.mistake ? el('div', { class: 'box warn' }, el('p', { id: 'mistake' }, el('b', {}, 'Частая ошибка:'), ' ', rich(s.mistake))) : null].filter(Boolean);
   }
-  function replay() { clearFocus(false); S.sel = null; S.iso = false; viewName = null; startStep(S.step); say(''); home(); render(); }
+  function replay() { clearFocus(false); S.sel = null; S.iso = false; viewName = null; S.mode === 'door' ? Leaf.begin(S.leaf) : startStep(S.step); say(''); home(); render(); }
 
   /* measurements of the opening, kept on this phone */
   function formBlock(s) {
@@ -250,7 +282,7 @@ const UI = (() => {
   }
 
   function partPanel() {
-    const it = items.get(S.sel), q = D.parts[it.no], list = pieces(it.no), k = list.indexOf(it);
+    const it = items.get(S.sel), q = D.parts[it.no], list = S.mode === 'door' ? Leaf.of(it.no).filter(i => Leaf.place(S.leaf, i)) : pieces(it.no), k = list.indexOf(it);
     const size = q.W ? `${fmt(q.L)} × ${fmt(q.W)} × ${fmt(q.T)}` : fmt(q.L);
     const edges = Object.entries(q.edges).filter(([, v]) => v), bare = Object.entries(q.edges).filter(([, v]) => !v).map(([n]) => n);
     const turn = d => select(list[(k + d + list.length) % list.length].id, !!S.all);
@@ -260,18 +292,18 @@ const UI = (() => {
     if (it.inst) add('Кромка', edges.length ? el('ul', { id: 'edges' }, edges.map(([n, v]) => el('li', {}, el('i', { class: v >= 1 ? 'k2' : 'k04' }), `${n} — ${fmt(v)} мм`)), bare.length ? el('li', {}, `${bare.join(', ')} — без кромки`) : null) : el('span', { id: 'edges' }, 'нет'));
     if (it.no === 'Д-01') add('Кромка', el('span', { id: 'edges' }, 'нет: торцы закрыты профилем'));
     if (it.fast.length) add('Крепёж', el('ul', { id: 'fixings' }, it.fast.map(([n, c, w]) => el('li', {}, `${n}, ${c} шт.`, w ? `: ${w}` : ''))));
-    else add('Крепёж', el('span', { id: 'fixings' }, it.kind === 'door' ? 'дверь приходит собранной' : it.kind === 'back' ? 'монтажный клей' : 'нет'));
-    add('Материал', q.material + (q.decor ? '. Код декора ещё не выбран, рисунок условный' : '') + (it.kind === 'door' && it.no !== 'Д-01' || it.kind === 'rod' || it.kind === 'track' ? '. Форма профиля условная' : ''));
+    else add('Крепёж', el('span', { id: 'fixings' }, it.kind === 'door' ? 'держат профили и рамки' : it.kind === 'back' ? 'монтажный клей' : 'нет'));
+    add('Материал', q.material + (q.decor ? '. Код декора ещё не выбран, рисунок условный' : '') + (it.kind === 'door' && it.no !== 'Д-01' || it.kind === 'track' ? '. Сечение снято с чертежа каталога' : it.kind === 'rod' ? '. Форма штанги условная' : ''));
     add('Цена', el('b', { id: 'cost' }, `${q.cost} ₽ за штуку`), it.kind === 'rod' ? '' : ', материал вместе с обрезками');
     add('Купить', goods(q.goods));
     if (q.kg) add('Вес', `до ${q.kg} кг` + (D.inst.some(i => i.of === it.id) ? ' вместе с рёбрами' : ''));
-    if (it.kind === 'door') add('Дверь', `до ${D.doors.kg} кг`);
+    if (it.kind === 'door') { const k = Leaf.joins(it.no); add('Сборка', el('button', { class: 'fs', id: 'toleaf', onclick: () => setLeaf(k) }, `в цехе, шаг ${D.leaf.steps[k - 1].no}`)); add('Дверь', `до ${D.doors.kg} кг`); }
     add('Надпись', `${D.about.product} / ${it.no}, ${q.mark}`);
     return [el('div', { class: 'tag' }, el('strong', { id: 'no' }, it.no), el('h2', { id: 'name' }, q.name), el('button', { class: 'icon', 'aria-label': 'Закрыть', onclick: unselect }, icon(I.close))),
       el('div', { class: 'turn' }, list.length > 1 ? el('button', { 'aria-label': 'Предыдущая', onclick: () => turn(-1) }, icon(I.left)) : null,
         el('p', { style: list.length > 1 ? '' : 'padding:9px' }, cap1(it.where), list.length > 1 ? el('small', { style: 'display:block' }, `${k + 1} из ${list.length} одинаковых`) : null),
         list.length > 1 ? el('button', { 'aria-label': 'Следующая', onclick: () => turn(1) }, icon(I.right)) : null),
-      el('div', { class: 'row', style: 'margin-top:10px' }, el('button', { class: 'btn main grow', id: 'iso', onclick: () => isolate(!S.iso) }, S.iso ? 'Вернуть в шкаф' : 'Показать отдельно'),
+      el('div', { class: 'row', style: 'margin-top:10px' }, S.mode === 'door' ? el('button', { class: 'btn main grow', onclick: () => { setMode('view'); select(it.id); } }, 'Показать в шкафу') : el('button', { class: 'btn main grow', id: 'iso', onclick: () => isolate(!S.iso) }, S.iso ? 'Вернуть в шкаф' : 'Показать отдельно'),
         el('button', { class: 'btn', onclick: () => setStep(it.step) }, `Шаг ${it.step}`)), dl];
   }
 
@@ -447,7 +479,7 @@ const UI = (() => {
     addEventListener('keydown', e => {
       if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key;
-      if (S.mode === 'step' && (k === 'ArrowRight' || k === 'ArrowLeft')) { setStep(S.step + (k === 'ArrowRight' ? 1 : -1)); e.preventDefault(); }
+      if (S.mode !== 'view' && (k === 'ArrowRight' || k === 'ArrowLeft')) { go(now() + (k === 'ArrowRight' ? 1 : -1)); e.preventDefault(); }
       else if (k === 'Escape') S.focus !== null ? clearFocus(true) : S.sel ? unselect() : page !== 'main' && (page = 'main', S.kind = null, render(), Stage.touch());
       else if (k === '/') { $('#find').click(); e.preventDefault(); }
       else if ('1234'.includes(k)) $('#views').children[k - 1].click();
@@ -462,12 +494,13 @@ const UI = (() => {
     booted = true;
   }
   function route(first) {
-    const m = location.hash.match(/^#step=(\d+)$/), q = decodeURIComponent(location.hash).match(/^#part=(.+)$/);
+    const m = location.hash.match(/^#step=(\d+)$/), d = location.hash.match(/^#door=(\d+)$/), q = decodeURIComponent(location.hash).match(/^#part=(.+)$/);
     if (m && +m[1] !== (S.mode === 'step' ? S.step : 0)) { S.step = clamp(+m[1], 1, D.steps.length); S.mode === 'step' && first !== true ? setStep(S.step) : setMode('step', first === true); return true; }
+    if (d && +d[1] !== (S.mode === 'door' ? S.leaf : 0)) { S.leaf = clamp(+d[1], 1, D.leaf.steps.length); S.mode === 'door' && first !== true ? setLeaf(S.leaf) : setMode('door', first === true); return true; }
     if (q && D.parts[q[1]]) { if (first === true) setMode('view', true); pickNo(q[1], true); return true; }
     return false;
   }
-  return { boot, toast, saying, again: () => relook && relook(), doors, pills, reserve, layout, select, pick, setStep, setMode, isolate, get page() { return page; } };
+  return { boot, toast, saying, again: () => relook && relook(), doors, pills, reserve, layout, select, pick, setStep, setLeaf, setMode, isolate, get page() { return page; } };
 })();
 
 /* ---------------------------------------------------------------- go */

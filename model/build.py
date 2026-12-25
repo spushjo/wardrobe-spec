@@ -7,6 +7,9 @@ Each part has its own frame: L along the length, W across it, T through the thic
     panels standing up   L from the bottom end up, W from the front edge back, T from the left face
     shelves              L from the left end,      W from the front edge back, T from the underside
     strips               L from the left end,      W from the joint edge,      T from the front face
+    door profiles        only a length; their holes ("drill") are measured from the lower end and from the rear face
+The sliding door has a frame of its own, see leaf(): X from its left edge, Y from its rear face, Z from the lower end of
+the vertical profiles.
 Hole tables are written in that frame, because that is how the workshop measures them.
 check.py puts the parts back into the room and tests whether the holes meet.
 """
@@ -70,6 +73,7 @@ def load(fix=None, override=None):
         raise SystemExit(f"Unknown parameters: {sorted(patch)}")
     P["_nominal"] = fix is None and not override and all(v is None for v in site.values())
     P["_meta"], P["_site"], P["_fixes"] = meta, site, raw["fixes"]
+    P["_profiles"] = {k: v["loops"] for k, v in raw["profiles"].items() if k != "note"}
     P["_product"] = raw["about"]["product_no"]["value"]
     return P
 
@@ -293,10 +297,9 @@ def build(P):
                      "box": [(x - P["rod_w"] / 2, x + P["rod_w"] / 2), (y1, y1 + P["rod_L"]), (P["z_mezz"] - P["rod_h"], P["z_mezz"])],
                      "screws": [(x + dx, yf - y, P["z_mezz"]) for y in P["rod_screw_y"] for dx in (-P["rod_screw_dx"], P["rod_screw_dx"])]})
 
-    y_tr = D - P["track_setback"]
-    tracks = {"top": [(x_s1, x_b02), (y_tr - P["track_top_d"], y_tr), (P["H"] - P["track_top_h"], P["H"])],
-              "bottom": [(x_s1, x_b02), (y_tr - P["track_top_d"] / 2 - P["track_bot_d"] / 2,
-                                         y_tr - P["track_top_d"] / 2 + P["track_bot_d"] / 2), (0, P["track_bot_h"])]}
+    y_tr = D - P["track_setback"] - P["track_top_d"]       # rear edge of the top track; the bottom one follows from the rollers
+    tracks = {"top": [(x_s1, x_b02), (y_tr, y_tr + P["track_top_d"]), (P["H"] - P["track_top_h"], P["H"])],
+              "bottom": [(x_s1, x_b02), (y_tr + P["track_bot_off"], y_tr + P["track_bot_off"] + P["track_bot_d"]), (0, P["track_bot_h"])]}
 
     # ---- doors: ordered after the body stands
     n = P["n_doors"]
@@ -304,15 +307,20 @@ def build(P):
     part("Д-01", "Вставка двери-купе", "ЛДСП 10 декор", (P["fill_h"], P["fill_w"], P["t_door"]), {}, "вдоль длины, вертикально", [],
          "три вставки в двери; кромки закрыты профилем", **late)
     parts["Д-01"]["qty"] = n * (P["n_rails"] + 1)
+    door = leaf(P)
     for no, name, L, q in (
-            ("Д-02", "Профиль вертикальный открытый", P["door_h"], 2 * n),
+            ("Д-02", "Профиль вертикальный левый", P["door_h"], n),
             ("Д-03", "Рамка верхняя", P["rail_L"], n),
             ("Д-04", "Рамка нижняя", P["rail_L"], n),
             ("Д-05", "Рамка средняя под винт", P["rail_L"], n * P["n_rails"]),
+            ("Д-06", "Профиль вертикальный правый", P["door_h"], n),
             ("Н-01", "Направляющая верхняя", P["L_open"], 1),
             ("Н-02", "Направляющая нижняя", P["L_open"], 1)):
         part(no, name, "Алюминий, TANDEM «Стандарт», серебро", (L, 0, 0), {}, "—", [], **late)
         parts[no]["qty"] = q
+        if no in ("Д-02", "Д-06"):                               # the same bar, drilled as a mirror image
+            parts[no]["drill"] = [{k: h[k] for k in ("z", "y", "out", "in", "use")} for h in door["holes"] if h["no"] == no]
+            parts[no]["note"] = f"канавка под шлегель — {'слева' if no == 'Д-02' else 'справа'}, ручка вперёд, два отверстия у нижнего торца"
 
     # ---- hardware, counted from the joint rules (check.py counts it again from the holes)
     n_strip = sum(len(rows) * {"П-02": 4, "П-03": 2, "П-04": 2, "П-05": 4}[p] for p, rows in strips.items())
@@ -331,8 +339,8 @@ def build(P):
           ("Заглушка для дюбеля Б-01", len(P["an_h"]) * len(P["an_y"]), "видимые шляпки"),
           ("Штанга выдвижная торцевая 300", len(rods), "нагрузку, длину и отверстия уточнить у поставщика"),
           ("Саморез для штанги", len(rods) * P["rod_screws"], "не длиннее 14 мм в плите"),
-          ("Комплект роликов на дверь", n, "TANDEM, для открытого профиля; в комплекте 4 сборочных винта"),
-          ("Винт сборочный для средней рамки", n * P["n_rails"] * P["rail_screws"], "по 2 на рамку; в комплект роликов не входит"),
+          ("Комплект роликов на дверь", n, "TANDEM, для открытого профиля; по карточке в комплекте 2 нижних и 2 верхних ролика, 4 регулировочных и 4 сборочных винта"),
+          ("Винт сборочный для средней рамки", n * P["n_rails"] * P["rail_screws"], f"TANDEM {num(P['as_d'])}×{num(P['as_L'])}, по 2 на рамку; в комплект роликов не входит"),
           ("Стопор нижний", n, "по 1 на дверь"),
           ("Стопор верхний", P["up_stop_doors"], "по 1 на среднюю дверь"),
           ("Зажим для шлегеля", n * P["clips_door"], "по 4 на дверь")]
@@ -340,7 +348,49 @@ def build(P):
 
     return {"parts": parts, "inst": insts, "brackets": brackets, "rods": rods, "tracks": tracks, "hardware": hardware,
             "order": order, "shelves": shelves, "sec_x": sec_x, "sec_L": sec_L, "tk": tk, "strips": strips, "gaps": gaps,
-            "yf": yf, "x_verticals": [x_b01, x_c01, x_c02, x_c03, x_b02]}
+            "leaf": door, "yf": yf, "x_verticals": [x_b01, x_c01, x_c02, x_c03, x_b02]}
+
+
+# ---------------------------------------------------------------- one sliding door
+
+def leaf(P):
+    """One door in its own frame: parts, holes, assembly screws and roller places. All doors are alike.
+
+    The bottom and the top rail stand where the maker drills their screws; the middle rails share the free height evenly."""
+    W, H, rx, ry = P["door_w"], P["door_h"], P["prof_w"], (P["slot_y"][0] + P["slot_y"][1]) / 2
+    n, sec = P["n_rails"], P["_profiles"]
+    size = lambda k: (max(x for x, _ in sec[k][0]), max(y for _, y in sec[k][0]))
+    pieces, holes, screws = [], [], []
+
+    def rail(no, name, kind, z0):
+        d, h = size(kind)
+        pieces.append({"no": no, "name": name, "sec": kind, "box": [(rx, W - rx), (ry - d / 2, ry + d / 2), (z0, z0 + h)]})
+        return z0
+
+    for no, name, x in (("Д-02", "левый профиль", 0), ("Д-06", "правый профиль", W - rx)):
+        pieces.append({"no": no, "name": name, "sec": "vert", "box": [(x, x + rx), (0, P["prof_d"]), (0, H)]})
+    mids = [math.floor((P["dr_mid"] + i * P["dr_mid_step"]) * 2 + 0.5) / 2 for i in range(n)]      # to 0.5
+    low = rail("Д-04", "нижняя рамка", "low", P["dr_bot"] - P["low_ch"])
+    seats, tops = [low + P["low_seat"]], []
+    for i, z in enumerate(mids):
+        z0 = rail("Д-05", f"средняя рамка {i + 1}" if n > 1 else "средняя рамка", "mid", z - P["mid_ch"])
+        tops.append(z0 + P["mid_lo"])
+        seats.append(z0 + P["mid_up"])
+    top = rail("Д-03", "верхняя рамка", "top", H - P["dr_top"] + P["top_ch"] - size("top")[1])
+    tops.append(top + size("top")[1] - P["top_seat"])
+    fx = (W - P["fill_w"]) / 2
+    names = {3: ["нижняя вставка", "средняя вставка", "верхняя вставка"]}.get(n + 1, [f"вставка {i + 1}" for i in range(n + 1)])
+    for i, z in enumerate(seats):
+        pieces.append({"no": "Д-01", "name": names[i], "sec": None, "box": [(fx, W - fx), (P["fill_y"], P["fill_y"] + P["t_door"]), (z, z + P["fill_h"])]})
+    rows = [(P["dr_low"], "регулировочный винт нижнего ролика", None), (P["dr_bot"], "сборочный винт, рамка нижняя", "Д-04")]
+    rows += [(z, f"сборочный винт, рамка средняя {i + 1}", "Д-05") for i, z in enumerate(mids)] + [(H - P["dr_top"], "сборочный винт, рамка верхняя", "Д-03")]
+    for no, x, d in (("Д-02", 0, 1), ("Д-06", W, -1)):
+        for z, use, to in rows:
+            z = num(z)
+            holes.append({"no": no, "x": x, "y": P["dr_y"], "z": z, "out": P["dr_out"], "in": P["dr_in"], "use": use, "to": to})
+            if to:                                                       # the head rests on the inner wall, seen from the edge
+                screws.append({"p": (x + d * (rx - P["wall_in"][1]), P["dr_y"], z), "d": (d, 0, 0), "no": no, "to": to, "set": to != "Д-05"})
+    return {"pieces": pieces, "holes": holes, "screws": screws, "seats": seats, "tops": tops, "mids": mids, "rail_y": ry}
 
 
 # ---------------------------------------------------------------- output
@@ -389,6 +439,9 @@ def export(M, product):
     return {"generated_by": "model/build.py from model/params.json; do not edit", "product_no": product,
             "part_frame": "Размеры отверстий: 'по длине' у стоек, боковин и опор — от нижнего торца вместе с кромкой, у полок и рёбер — от левого торца",
             "parts": out, "hardware": M["hardware"],
+            "door": {"note": "Одна дверь: X от левого края, Y от задней стороны двери, Z от нижнего торца вертикального профиля. Отверстия — в строках «drill» деталей Д-02 и Д-06",
+                     "pieces": [{"no": q["no"], "name": q["name"], **{a: [num(v) for v in b] for a, b in zip("xyz", q["box"])}} for q in M["leaf"]["pieces"]],
+                     "screws": [{"в": s["to"], "сквозь": s["no"], "z": num(s["p"][2]), "из комплекта роликов": s["set"]} for s in M["leaf"]["screws"]]},
             "bracket_marks": {"note": "Уголки сверлят по месту через уголок. Координаты угла уголка в комнате.", "items": marks},
             "placement": [{"id": i["id"], "no": i["no"], "x": [num(v) for v in i["box"][0]], "y": [num(v) for v in i["box"][1]],
                            "z": [num(v) for v in i["box"][2]]} for i in M["inst"]]}
@@ -408,7 +461,7 @@ def main():
         size = f"{fm(q['L'])} × {fm(q['W'])} × {fm(q['T'])}" if q["W"] else f"{fm(q['L'])}"
         cut = f"{fm(q['cut_L'])} × {fm(q['cut_W'])}" if q["W"] else ""
         ed = ", ".join(f"{k} {v}" for k, v in q["edges"].items() if v)
-        print(f"{q['no']:5} {q['name']:32} {size:>19} {cut:>13} {q['qty']:>4} {len(q['holes']):>4}  {ed or '—'} / {q['grain']}")
+        print(f"{q['no']:5} {q['name']:32} {size:>19} {cut:>13} {q['qty']:>4} {len(q['holes']) + len(q.get('drill', [])):>4}  {ed or '—'} / {q['grain']}")
     print()
     for h in data["hardware"]:
         print(f"{h['qty']:>4}  {h['name']} ({h['note']})")

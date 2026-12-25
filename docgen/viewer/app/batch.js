@@ -65,7 +65,7 @@ const Batch = (() => {
     return out;
   }
   /* doors first: what they hide is then skipped by the graphics card before it is coloured */
-  const ORDER = ['wood', 'alu', 'roller', 'kromka', 'board', 'hdf'];
+  const ORDER = ['wood', 'alu', 'kromka', 'board', 'hdf'];
   function build(fast) {
     let n = 0;
     const kinds = {}, lines = [], holes = [];
@@ -109,14 +109,14 @@ const Batch = (() => {
     lm.customProgramCacheKey = () => 'joined lines';
     add(new THREE.LineSegments(join(lines, ['position']), lm), 2).userData.kind = 'lines';
   }
-  const m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
-  function row(b, pos, quat, dz, tint, fill, edge, hole) {
-    const e = m4.compose(pos, quat, one).elements, o = b * COLS * 4, d = data;
+  const m4 = new THREE.Matrix4();
+  function row(b, { position, quaternion, scale }, dz, tint, fill, edge, hole) {
+    const e = m4.compose(position, quaternion, scale).elements, o = b * COLS * 4, d = data;
     let x = e[12], y = e[13], z = e[14];
     if (dz) { x += e[8] * dz; y += e[9] * dz; z += e[10] * dz; }
     // Float32Array rounds: compare with the rounded value, or every row would look changed
     const f = Math.fround;
-    if (d[o + 3] !== f(x) || d[o + 7] !== f(y) || d[o + 11] !== f(z) || d[o + 1] !== f(e[4]) || d[o + 6] !== f(e[9]) || d[o] !== f(e[0]) || (d[o + 13] >= DARK) !== (fill >= DARK)) {
+    if (d[o + 3] !== f(x) || d[o + 7] !== f(y) || d[o + 11] !== f(z) || d[o + 1] !== f(e[4]) || d[o + 6] !== f(e[9]) || d[o] !== f(e[0]) || d[o + 2] !== f(e[8]) || d[o + 5] !== f(e[5]) || (d[o + 13] >= DARK) !== (fill >= DARK)) {
       d[o] = e[0]; d[o + 1] = e[4]; d[o + 2] = e[8]; d[o + 3] = x; d[o + 4] = e[1]; d[o + 5] = e[5]; d[o + 6] = e[9]; d[o + 7] = y; d[o + 8] = e[2]; d[o + 9] = e[6]; d[o + 10] = e[10]; d[o + 11] = z;
       dirty = moved = true;
     }
@@ -125,8 +125,8 @@ const Batch = (() => {
   }
   /* writes one part and remembers whether anything really moved */
   function set(it, fill, hole) {
-    row(it.bone, it.grp.position, it.grp.quaternion, 0, it.tint, fill, it.edge, hole);
-    if (it.slide) row(it.bone2, it.grp.position, it.grp.quaternion, it.slide.position.z, it.tint, fill, it.edge, 0);
+    row(it.bone, it.grp, 0, it.tint, fill, it.edge, hole);
+    if (it.slide) row(it.bone2, it.grp, it.slide.position.z, it.tint, fill, it.edge, 0);
   }
   /* writes one fastener */
   function put(b, e, tint, on, hot) {
